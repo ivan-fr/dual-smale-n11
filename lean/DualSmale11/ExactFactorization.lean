@@ -331,7 +331,8 @@ theorem elemSym_eq_sum_powersetCard :
         ext s; simp only [Finset.mem_powersetCard, Finset.notMem_empty, iff_false, not_and]
         intro hs hcard
         have hle := Finset.card_le_card hs
-        simp at hle; omega
+        rw [hcard] at hle
+        simp at hle
       rw [hemp, Finset.sum_empty]; rfl
   | succ m ih =>
     intro v r
@@ -341,7 +342,7 @@ theorem elemSym_eq_sum_powersetCard :
       simp only [elemSym]
       rw [← Finset.sum_filter_add_sum_filter_not ((Finset.univ : Finset (Fin (m + 1))).powersetCard (r + 1))
         (fun s => Fin.last m ∈ s)]
-      rw [add_comm]
+      conv_rhs => rw [add_comm]
       congr 1
       · -- Subsets NOT containing `Fin.last m` biject with `powersetCard (r + 1) (Fin m)`:
         rw [ih (fun i => v i.castSucc) (r + 1)]
@@ -601,7 +602,9 @@ theorem norm_elemSym_div_choose_le {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m)
         rw [← Finset.sum_filter]
         have hfilt : (Finset.univ.filter (fun j : Fin m => i ≠ j)) = Finset.univ.erase i := by
           ext j; simp [Finset.mem_erase, ne_comm]
-        rw [hfilt, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
+        rw [hfilt]
+        dsimp only
+        rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
             Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       have hsecond : ∑ p ∈ (Finset.univ : Finset (Fin m)).offDiag, (a p.2) ^ 2 =
           ((m - 1 : ℕ) : ℝ) * ∑ k : Fin m, (a k) ^ 2 := by
@@ -695,7 +698,8 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     have hg : HasDerivAt g (-c) s := by
       have hof : HasDerivAt (fun x : ℝ => (x : ℂ)) (1 : ℂ) s := by
         convert Complex.ofRealCLM.hasDerivAt (x := s) using 1
-        simp
+        rw [Complex.ofRealCLM_apply]
+        norm_num
       have hmul : HasDerivAt (fun x : ℝ => (x : ℂ) * c) c s := by
         convert hof.mul_const c using 1
         ring
@@ -750,7 +754,9 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
   -- Simplify `n * w j * (F 1 - F 0) = quotientResidual n d j`:
   have hres_eq : quotientResidual n d j = (n : ℂ) * w j * (F 1 - F 0) := by
     dsimp only [quotientResidual]
-    linear_combination (n : ℂ) * hF1 - w j * hF0
+    have hF1' : (1 + d j) * F 1 = dualSmaleQuotient n (fun k => 1 + d k) j := hF1
+    dsimp only [w]
+    linear_combination (n : ℂ) * hF1' - (1 + d j) * hF0
   rw [hres_eq, ← hftc, ← intervalIntegral.integral_const_mul]
   rw [← intervalIntegral.integral_const_mul]
   apply intervalIntegral.integral_congr
@@ -761,20 +767,28 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
         (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)) := by
     intro k
     dsimp only [w]
-    field_simp [hwj]
-    ring
+    have hnum : (1 - (s : ℂ)) * (-d k) * (1 + d j) + (s : ℂ) * (d j - d k) =
+        (1 - (1 + d k) * (1 - (s : ℂ) * (d j / (1 + d j)))) * (1 + d j) := by
+      have hdiv : (d j / (1 + d j)) * (1 + d j) = d j := div_mul_cancel₀ _ hwj
+      linear_combination (1 + d k) * (s : ℂ) * hdiv
+    apply mul_right_cancel₀ hwj
+    calc (1 - (1 + d k) * (1 - (s : ℂ) * (d j / (1 + d j)))) * (1 + d j)
+        = (1 - (s : ℂ)) * (-d k) * (1 + d j) + (s : ℂ) * (d j - d k) := hnum.symm
+      _ = ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))) * (1 + d j) := by
+          rw [add_mul, mul_assoc, div_mul_cancel₀ _ hwj]
   have hfactor_j : 1 - w j * (1 - (s : ℂ) * (d j / w j)) = -(1 - (s : ℂ)) * d j := by
     dsimp only [w]
-    field_simp [hwj]
-    ring
+    have hdiv : (1 + d j) * (d j / (1 + d j)) = d j := mul_div_cancel₀ _ hwj
+    linear_combination (s : ℂ) * hdiv
   rw [← Finset.mul_prod_erase Finset.univ (fun k => 1 - w k * (1 - (s : ℂ) * (d j / w j))) (Finset.mem_univ j)]
   rw [hfactor_j]
   have hprod_eq : ∏ k ∈ Finset.univ.erase j, (1 - w k * (1 - (s : ℂ) * (d j / w j))) =
       ∏ k ∈ Finset.univ.erase j, ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))) := by
     apply Finset.prod_congr rfl; intro k _; exact hfactor k
   rw [hprod_eq]
-  field_simp [hwj']
-  ring
+  set P : ℂ := ∏ k ∈ Finset.univ.erase j, ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)))
+  have hdiv : w j * (d j / w j) = d j := mul_div_cancel₀ _ hwj'
+  linear_combination -(n : ℂ) * (1 - (s : ℂ)) * d j * P * hdiv
 
 /-! ### Part 4: Exact Sum-of-Squares + AM-GM + Antiderivative Bound on `‖Δ_{n,j}(d)‖` -/
 
@@ -787,16 +801,15 @@ lemma sum_erase_interp_norm_sq {m : ℕ} (d : Fin m → ℂ) (hsum : ∑ k : Fin
         ‖1 + ((1 - s : ℝ) : ℂ) * d j‖ ^ 2 * (∑ k : Fin m, ‖d k‖ ^ 2)) / ‖1 + d j‖ ^ 2 -
       (1 - s) ^ 2 * ‖d j‖ ^ 2 := by
   set wj : ℂ := 1 + d j
-  have hwj' : wj ≠ 0 := hwj
   set a : ℂ := (s : ℂ) * d j
   set b : ℂ := 1 + ((1 - s : ℝ) : ℂ) * d j
   have hrewrite : ∀ k : Fin m,
       (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)) = (a - b * d k) / wj := by
     intro k
     dsimp only [a, b, wj]
-    push_cast
-    field_simp [hwj]
-    ring
+    apply mul_right_cancel₀ hwj
+    rw [div_mul_cancel₀ _ hwj, add_mul, mul_assoc, div_mul_cancel₀ _ hwj]
+    push_cast; ring
   have hkj : ‖(1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j))‖ ^ 2 =
       (1 - s) ^ 2 * ‖d j‖ ^ 2 := by
     have : (1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j)) = -(((1 - s : ℝ) : ℂ) * d j) := by
@@ -851,8 +864,9 @@ theorem integral_one_sub_mul_linear_pow {m : ℕ} (hm : 1 ≤ m) {A B : ℝ} (hA
     intro s
     have hu : HasDerivAt u D s := by
       have h1 : HasDerivAt (fun x : ℝ => x * D) D s := by
-        convert (hasDerivAt_id s).mul_const D using 1; ring
-      convert (hasDerivAt_const s A).add h1 using 1; ring
+        simpa using (hasDerivAt_id s).mul_const D
+      convert (hasDerivAt_const s A).add h1 using 1
+      ring
     have hpow1 : HasDerivAt (fun x : ℝ => (u x) ^ m) ((m : ℝ) * (u s) ^ (m - 1) * D) s :=
       hu.pow m
     have hpow2 : HasDerivAt (fun x : ℝ => (u x) ^ (m + 1))
@@ -1058,7 +1072,18 @@ theorem norm_quotientResidual_le {n : ℕ} (hn : 3 ≤ n) (d : Fin (n - 1) → �
           mul_le_mul_of_nonneg_left hdj_sq_le hcoeff_nn
         have hm_cast : ((m - 1 : ℕ) : ℝ) + 1 = (m : ℝ) := by
           exact_mod_cast (show (m - 1) + 1 = m by omega)
-        nlinarith [hpart1, hpart2, hdj_step, hm_cast]
+        have hexp1 :
+            (1 + s * (ρ / (1 - ρ))) ^ 2 * (((m - 1 : ℕ) : ℝ) * ρ ^ 2 + ‖d j‖ ^ 2) +
+              ((m : ℝ) * s ^ 2 / (1 - ρ) ^ 2 - (1 - s) ^ 2) * ‖d j‖ ^ 2 =
+            ((m - 1 : ℕ) : ℝ) * (1 + s * (ρ / (1 - ρ))) ^ 2 * ρ ^ 2 +
+              ((1 + s * (ρ / (1 - ρ))) ^ 2 + (m : ℝ) * s ^ 2 / (1 - ρ) ^ 2 - (1 - s) ^ 2) * ‖d j‖ ^ 2 := by
+          ring
+        have hexp2 :
+            ((m - 1 : ℕ) : ℝ) * (1 + s * (ρ / (1 - ρ))) ^ 2 * ρ ^ 2 +
+              ((1 + s * (ρ / (1 - ρ))) ^ 2 + (m : ℝ) * s ^ 2 / (1 - ρ) ^ 2 - (1 - s) ^ 2) * ρ ^ 2 =
+            ((m : ℝ) * (1 + s * (ρ / (1 - ρ))) ^ 2 + (m : ℝ) * s ^ 2 / (1 - ρ) ^ 2 - (1 - s) ^ 2) * ρ ^ 2 := by
+          rw [← hm_cast]; ring
+        linarith [hpart1, hpart2, hdj_step, hexp1, hexp2]
       have hq := hquad s ⟨hs0, hs1⟩
       have hm_eq : (n - 1 : ℕ) = m := rfl
       have hm2_eq : (n - 2 : ℕ) = m - 1 := by omega
@@ -1097,11 +1122,16 @@ theorem norm_quotientResidual_le {n : ℕ} (hn : 3 ≤ n) (d : Fin (n - 1) → �
                 ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖ ^ 2) /
               ((m - 1 : ℕ) : ℝ)) ^ (m - 1) := hamgm
         _ ≤ (((1 - s) * A + s * B) ^ 2) ^ (m - 1) := pow_le_pow_left₀ hsum_nn havg_le (m - 1)
-        _ = (((1 - s) * A + s * B) ^ (m - 1)) ^ 2 := by rw [← pow_mul, ← pow_mul, mul_comm]
+        _ = (((1 - s) * A + s * B) ^ (m - 1)) ^ 2 := by
+            rw [← pow_mul, ← pow_mul, mul_comm 2 (m - 1)]
     have hprod_nn : 0 ≤ ∏ k ∈ Finset.univ.erase j,
         ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖ :=
       Finset.prod_nonneg (fun _ _ => norm_nonneg _)
-    nlinarith [pow_nonneg hlin_nn (m - 1)]
+    set P_norm : ℝ := ∏ k ∈ Finset.univ.erase j,
+      ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖
+    set Q_bound : ℝ := ((1 - s) * A + s * B) ^ (m - 1)
+    have hQ_nn : 0 ≤ Q_bound := pow_nonneg hlin_nn (m - 1)
+    nlinarith only [hsq_le, hprod_nn, hQ_nn]
   have hg_cont : Continuous (fun s : ℝ => (1 - s) * ((1 - s) * A + s * B) ^ (m - 1)) := by fun_prop
   have hint_le : ‖∫ s in (0 : ℝ)..1,
         ((1 - (s : ℂ)) * ∏ k ∈ Finset.univ.erase j,
