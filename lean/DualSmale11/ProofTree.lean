@@ -131,10 +131,9 @@ theorem dual_smale_11_reduce_orderingC_desc
     have hw'disk : ∀ j : Fin 10, w' j ≠ 0 ∧ ‖w' j‖ ≤ 1 := fun j => hdisk (revPerm29 j)
     have hw'desc : ∀ i j : Fin 10, 2 ≤ i.val → i.val ≤ j.val → ‖w' j‖ ≤ ‖w' i‖ := by
       intro i j hi hij
-      dsimp only [w', revPerm29]
       have hi' : ¬ i.val < 2 := by omega
       have hj' : ¬ j.val < 2 := by omega
-      simp only [hi', hj', ↓reduceDIte]
+      simp only [w', revPerm29, Equiv.coe_fn_mk, hi', hj', ↓reduceDIte]
       exact hasc ⟨11 - j.val, by omega⟩ ⟨11 - i.val, by omega⟩ (by dsimp; omega) (by dsimp; omega)
     rcases houter w' hw'0 hw'disk hw'1 hw'im hw'desc with ⟨j, hj⟩
     refine ⟨revPerm29 j, ?_⟩
@@ -165,10 +164,9 @@ theorem dual_smale_11_reduce_orderingB_desc
     have hw'disk : ∀ j : Fin 10, w' j ≠ 0 ∧ ‖w' j‖ ≤ 1 := fun j => hdisk (revPerm19 j)
     have hw'desc : ∀ i j : Fin 10, 1 ≤ i.val → i.val ≤ j.val → ‖w' j‖ ≤ ‖w' i‖ := by
       intro i j hi hij
-      dsimp only [w', revPerm19]
       have hi' : ¬ i.val = 0 := by omega
       have hj' : ¬ j.val = 0 := by omega
-      simp only [hi', hj', ↓reduceDIte]
+      simp only [w', revPerm19, Equiv.coe_fn_mk, hi', hj', ↓reduceDIte]
       exact hasc ⟨10 - j.val, by omega⟩ ⟨10 - i.val, by omega⟩ (by dsimp; omega) (by dsimp; omega)
     have hw'out : ∃ j : Fin 10, (1 / 5 : ℝ) < ‖w' j - 1‖ :=
       ⟨revPerm19.symm j₀, by simpa [w'] using hj₀⟩
