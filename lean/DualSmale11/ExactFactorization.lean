@@ -698,8 +698,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     have hg : HasDerivAt g (-c) s := by
       have hof : HasDerivAt (fun x : ℝ => (x : ℂ)) (1 : ℂ) s := by
         convert Complex.ofRealCLM.hasDerivAt (x := s) using 1
-        rw [Complex.ofRealCLM_apply]
-        norm_num
+        ext x; rfl
       have hmul : HasDerivAt (fun x : ℝ => (x : ℂ) * c) c s := by
         convert hof.mul_const c using 1
         ring
@@ -756,7 +755,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     dsimp only [quotientResidual]
     have hF1' : (1 + d j) * F 1 = dualSmaleQuotient n (fun k => 1 + d k) j := hF1
     dsimp only [w]
-    linear_combination (n : ℂ) * hF1' - (1 + d j) * hF0
+    rw [← hF1', ← hF0]; ring
   rw [hres_eq, ← hftc, ← intervalIntegral.integral_const_mul]
   rw [← intervalIntegral.integral_const_mul]
   apply intervalIntegral.integral_congr
@@ -767,15 +766,10 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
         (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)) := by
     intro k
     dsimp only [w]
-    have hnum : (1 - (s : ℂ)) * (-d k) * (1 + d j) + (s : ℂ) * (d j - d k) =
-        (1 - (1 + d k) * (1 - (s : ℂ) * (d j / (1 + d j)))) * (1 + d j) := by
-      have hdiv : (d j / (1 + d j)) * (1 + d j) = d j := div_mul_cancel₀ _ hwj
-      linear_combination (1 + d k) * (s : ℂ) * hdiv
     apply mul_right_cancel₀ hwj
-    calc (1 - (1 + d k) * (1 - (s : ℂ) * (d j / (1 + d j)))) * (1 + d j)
-        = (1 - (s : ℂ)) * (-d k) * (1 + d j) + (s : ℂ) * (d j - d k) := hnum.symm
-      _ = ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))) * (1 + d j) := by
-          rw [add_mul, mul_assoc, div_mul_cancel₀ _ hwj]
+    have hdiv1 : (d j / (1 + d j)) * (1 + d j) = d j := div_mul_cancel₀ _ hwj
+    have hdiv2 : ((d j - d k) / (1 + d j)) * (1 + d j) = d j - d k := div_mul_cancel₀ _ hwj
+    linear_combination (1 + d k) * (s : ℂ) * hdiv1 - (s : ℂ) * hdiv2
   have hfactor_j : 1 - w j * (1 - (s : ℂ) * (d j / w j)) = -(1 - (s : ℂ)) * d j := by
     dsimp only [w]
     have hdiv : (1 + d j) * (d j / (1 + d j)) = d j := mul_div_cancel₀ _ hwj
@@ -788,7 +782,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
   rw [hprod_eq]
   set P : ℂ := ∏ k ∈ Finset.univ.erase j, ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)))
   have hdiv : w j * (d j / w j) = d j := mul_div_cancel₀ _ hwj'
-  linear_combination -(n : ℂ) * (1 - (s : ℂ)) * d j * P * hdiv
+  linear_combination (n : ℂ) * (1 - (s : ℂ)) * d j * P * hdiv
 
 /-! ### Part 4: Exact Sum-of-Squares + AM-GM + Antiderivative Bound on `‖Δ_{n,j}(d)‖` -/
 
@@ -808,8 +802,10 @@ lemma sum_erase_interp_norm_sq {m : ℕ} (d : Fin m → ℂ) (hsum : ∑ k : Fin
     intro k
     dsimp only [a, b, wj]
     apply mul_right_cancel₀ hwj
-    rw [div_mul_cancel₀ _ hwj, add_mul, mul_assoc, div_mul_cancel₀ _ hwj]
-    push_cast; ring
+    have hdiv1 : ((d j - d k) / (1 + d j)) * (1 + d j) = d j - d k := div_mul_cancel₀ _ hwj
+    rw [div_mul_cancel₀ _ hwj]
+    push_cast
+    linear_combination (s : ℂ) * hdiv1
   have hkj : ‖(1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j))‖ ^ 2 =
       (1 - s) ^ 2 * ‖d j‖ ^ 2 := by
     have : (1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j)) = -(((1 - s : ℝ) : ℂ) * d j) := by
