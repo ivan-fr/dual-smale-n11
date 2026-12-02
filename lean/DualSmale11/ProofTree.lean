@@ -43,13 +43,13 @@ private def revPerm19 : Equiv.Perm (Fin 10) where
     · simp [h]; exact Fin.ext h.symm
     · have h1 : ¬ (10 - x.val = 0) := by omega
       simp only [h, ↓reduceDIte, h1]
-      ext; omega
+      ext; dsimp; omega
   right_inv x := by
     by_cases h : x.val = 0
     · simp [h]; exact Fin.ext h.symm
     · have h1 : ¬ (10 - x.val = 0) := by omega
       simp only [h, ↓reduceDIte, h1]
-      ext; omega
+      ext; dsimp; omega
 
 /-- Exact reversal permutation on `Fin 10` fixing `0, 1` and reversing `2..9` (`k ↦ 11 - k`). -/
 private def revPerm29 : Equiv.Perm (Fin 10) where
@@ -60,13 +60,13 @@ private def revPerm29 : Equiv.Perm (Fin 10) where
     · simp [h]
     · have h1 : ¬ (11 - x.val < 2) := by omega
       simp only [h, ↓reduceDIte, h1]
-      ext; omega
+      ext; dsimp; omega
   right_inv x := by
     by_cases h : x.val < 2
     · simp [h]
     · have h1 : ¬ (11 - x.val < 2) := by omega
       simp only [h, ↓reduceDIte, h1]
-      ext; omega
+      ext; dsimp; omega
 
 /-- Conjugation preserves strict witnesses `∃ j, 1 < ‖11 * Q_j(w)‖`. -/
 private lemma lift_conj_strict_11 {w : Fin 10 → ℂ}
@@ -77,28 +77,30 @@ private lemma lift_conj_strict_11 {w : Fin 10 → ℂ}
   have hQ : dualSmaleQuotient 11 (fun k => starRingEnd ℂ (w k)) j =
       starRingEnd ℂ (dualSmaleQuotient 11 w j) := by
     unfold dualSmaleQuotient
-    have hconj_e : ∀ r : ℕ, elemSym 10 (fun k => starRingEnd ℂ (w k)) r =
-        starRingEnd ℂ (elemSym 10 w r) := by
-      intro r
-      have hgen : ∀ (m : ℕ) (v : Fin m → ℂ) (s : ℕ),
-          elemSym m (fun k => starRingEnd ℂ (v k)) s = starRingEnd ℂ (elemSym m v s) := by
-        intro m
-        induction m with
-        | zero => intro v s; cases s <;> simp [elemSym]
-        | succ m ih =>
-          intro v s
-          cases s with
-          | zero => simp [elemSym]
-          | succ s =>
-            change elemSym m (fun k => starRingEnd ℂ (v k.castSucc)) (s + 1) +
-                starRingEnd ℂ (v (Fin.last m)) * elemSym m (fun k => starRingEnd ℂ (v k.castSucc)) s =
-              starRingEnd ℂ (elemSym m (fun k => v k.castSucc) (s + 1) +
-                v (Fin.last m) * elemSym m (fun k => v k.castSucc) s)
-            rw [ih, ih, map_add, map_mul]
-      exact hgen 10 w r
     rw [map_sum]
     apply Finset.sum_congr rfl; intro r _
-    rw [hconj_e, map_div₀, map_mul, map_pow, map_pow]
+    have hfun : (fun k : Fin 10 => starRingEnd ℂ (w k) / starRingEnd ℂ (w j)) =
+        (fun k : Fin 10 => starRingEnd ℂ (w k / w j)) := by
+      funext k; exact (map_div₀ (starRingEnd ℂ) (w k) (w j)).symm
+    have hgen : ∀ (m : ℕ) (v : Fin m → ℂ) (s : ℕ),
+        elemSym m (fun k => starRingEnd ℂ (v k)) s = starRingEnd ℂ (elemSym m v s) := by
+      intro m
+      induction m with
+      | zero => intro v s; cases s <;> simp [elemSym]
+      | succ m ih =>
+        intro v s
+        cases s with
+        | zero => simp [elemSym]
+        | succ s =>
+          change elemSym m (fun k => starRingEnd ℂ (v k.castSucc)) (s + 1) +
+              starRingEnd ℂ (v (Fin.last m)) * elemSym m (fun k => starRingEnd ℂ (v k.castSucc)) s =
+            starRingEnd ℂ (elemSym m (fun k => v k.castSucc) (s + 1) +
+              v (Fin.last m) * elemSym m (fun k => v k.castSucc) s)
+          rw [ih, ih, map_add, map_mul]
+    change (-1 : ℂ) ^ r / ((r + 1 : ℕ) : ℂ) *
+        elemSym 10 (fun k => starRingEnd ℂ (w k) / starRingEnd ℂ (w j)) r =
+      starRingEnd ℂ ((-1 : ℂ) ^ r / ((r + 1 : ℕ) : ℂ) * elemSym 10 (fun k => w k / w j) r)
+    rw [hfun, hgen 10 (fun k => w k / w j) r, map_mul, map_div₀, map_pow]
     simp
   rw [hQ] at hj
   have h11 : (11 : ℂ) * starRingEnd ℂ (dualSmaleQuotient 11 w j) =
@@ -529,23 +531,24 @@ theorem of_rcut_drop {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10}
       simp only [snocVec, hk0, ↓reduceDIte]
       exact hw1 hreq hk0
 
-/-- **Rule 8 (GWS Pointwise / Center-Perturbation Leaf)**:
-    Direct pure-kernel bridge to `kvar_gws_combo_of_center_and_perturbation`. -/
+/-- **Rule 8 (GWS Pointwise / Center-to-Box Homotopy + Schur-Cohn Leaf)**:
+    Direct pure-kernel bridge to `kvar_gws_combo_of_center_and_perturbation` centered at
+    `u_c = prependOne (fun i => (boxes i).center)` (exact match with `gws_pointwise.rs`!). -/
 theorem of_gws_combo {k m : ℕ} {hkm : (k + 1) + m = 10}
-    {boxes : Fin k → PolarBox} {R : ℝ} {ordFrom : ℕ} {reqOut reqW1 : Bool}
-    (hm : 1 ≤ m) (hR : 0 < R)
-    (w : Fin (k + 1) → ℂ) (hw_sum : ∑ i : Fin (k + 1), ‖w i‖ = 1)
-    (P0 : ℂ[X]) (E : ℝ)
-    (hP0_gt : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → 1 + E < ‖P0.eval ζ‖)
-    (hpert : ∀ (v : Fin k → ℂ) (ζ : ℂ), (∀ i : Fin k, (boxes i).mem (v i)) → ‖ζ‖ ≤ 1 →
-      ‖(∑ r ∈ Finset.range (m + 1),
-          C (Nat.choose m r * (R : ℂ) ^ r *
-            (∑ i : Fin (k + 1), w i * kvarSlotCoeff 11 (k + 1) (prependOne v) i r)) * X ^ r).eval ζ
-        - P0.eval ζ‖ ≤ E) :
+    {boxes : Fin k → PolarBox} {R c ε : ℝ} {ordFrom : ℕ} {reqOut reqW1 : Bool}
+    (hm : 1 ≤ m) (hR : 0 < R) (hε : 0 ≤ ε) (hmargin : 1 + ε < c)
+    (α : Fin (k + 1) → ℂ) (hα : ∑ i : Fin (k + 1), ‖α i‖ ≤ 1)
+    (hschur : schurCohnOk (kvarComboPolyVec 11 (k + 1) m R (prependOne (fun i => (boxes i).center)) α))
+    (hcenter_bdy : ∀ ζ : ℂ, ‖ζ‖ = 1 →
+      c ≤ ‖evalCoeffVec (kvarComboPolyVec 11 (k + 1) m R (prependOne (fun i => (boxes i).center)) α) ζ‖)
+    (hpert_bdy : ∀ (v : Fin k → ℂ) (ζ : ℂ), (∀ i : Fin k, (boxes i).mem (v i)) → ‖ζ‖ = 1 →
+      ‖evalCoeffVec (kvarComboPolyVec 11 (k + 1) m R (prependOne v) α) ζ -
+        evalCoeffVec (kvarComboPolyVec 11 (k + 1) m R (prependOne (fun i => (boxes i).center)) α) ζ‖ ≤ ε) :
     BoxNodeClosed hkm boxes R ordFrom reqOut reqW1 := by
   intro v z hv hz _ _ _ _
-  exact kvar_gws_combo_of_center_and_perturbation (n := 11) (by omega) hkm hm hR
-    (prependOne v) z hz w hw_sum P0 E hP0_gt (fun ζ hζ => hpert v ζ hv hζ)
+  exact kvar_gws_combo_of_center_and_perturbation (n := 11) (by omega) hkm hm hR hε hmargin
+    (prependOne (fun i => (boxes i).center)) (prependOne v) z hz α hα
+    hschur hcenter_bdy (fun ζ hζ => hpert_bdy v ζ hv hζ)
 
 /-- **Rule 9 (Exterior Laguerre Polar + Gauss-Lucas Schur-Cohn-Fujiwara SOS Leaf)**:
     Direct pure-kernel bridge to `kvar_polar_schur_sos_box_exceeds_one` (subsumes BOTH
@@ -595,7 +598,7 @@ private lemma eq_append_1_8 (w : Fin 10 → ℂ) (hw0 : w 0 = 1) :
     subst hi; simpa [Fin.val_cast] using hw0
   · by_cases h2 : i.val < 2
     · have hi : i = 1 := Fin.ext (by omega)
-      subst hi; simp [Fin.val_cast]
+      subst hi; simp
     · simp only [Fin.val_cast, h2, ↓reduceDIte]
       congr 1; ext; dsimp; omega
 
