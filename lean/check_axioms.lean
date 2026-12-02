@@ -10,3 +10,15 @@ import DualSmale11
 #print axioms DualSmale11.degree11_stage0_unrestricted_polynomial
 #print axioms DualSmale11.degree11_stage0_centered_polynomial
 #print axioms DualSmale11.all_n_stage0_centered_polynomial
+#print axioms DualSmale11.grace_walsh_szego_unitDisk
+#print axioms DualSmale11.grace_walsh_szego_disk
+#print axioms DualSmale11.grace_walsh_szego_closedBall
+#print axioms DualSmale11.schurCohn_zero_free
+#print axioms DualSmale11.poly_gt_one_on_disk_of_schur_sos
+#print axioms DualSmale11.poly_gt_one_of_center_and_perturbation
+#print axioms DualSmale11.kvar_gws_combo_exceeds_one
+#print axioms DualSmale11.kvar_gws_combo_of_schur_sos
+#print axioms DualSmale11.kvar_gws_combo_of_center_and_perturbation
+#print axioms DualSmale11.dual_smale_11_reduce_to_outside_stage0
+#print axioms DualSmale11.dual_smale_11_reduce_to_modulus_sorted
+#print axioms DualSmale11.dual_smale_11_reduce_to_max_dist1

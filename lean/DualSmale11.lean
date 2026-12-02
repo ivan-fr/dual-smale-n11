@@ -1,3 +1,6 @@
 import DualSmale11.Defs
 import DualSmale11.ExactFactorization
 import DualSmale11.Stage0LocalBall
+import DualSmale11.GraceWalshSzego
+import DualSmale11.SchurCohn
+import DualSmale11.KVarGWS

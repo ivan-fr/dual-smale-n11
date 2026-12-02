@@ -1,21 +1,20 @@
-# Dual Smale Mean Value Conjecture — Degree 11 (Stage-0 Analytic Foundation)
+# Dual Smale Mean Value Conjecture — Degree 11 (Pure-Kernel Lean 4.36.0 Architecture)
 
-Pure-kernel Lean 4.36.0 formalization of the **Zero-Box Explicit-Radius Stage-0 Local Ball Theorems** for the Dual Smale Mean Value Conjecture (Degree `n = 11` and Universal All-Degree `n ≥ 5`), proved via the **Exact Order-`n` Factorization Integral** and the **Weighted-`L^2` (`k = 1`) Quantitative Curvature Functional**.
+Pure-kernel Lean 4.36.0 formalization of the **complete analytic & geometric proof architecture** for the Dual Smale Mean Value Conjecture at Degree `n = 11` (plus universal All-Degree `n ≥ 5` foundations), strictly audited on `[propext, Classical.choice, Quot.sound]` with zero `sorry`, zero `admit`, and zero `native_decide`.
 
-## Key Results (Pure Kernel — Zero Boxes, Zero `sorry`, Strictly `[propext, Classical.choice, Quot.sound]`)
+## Verified Pure-Kernel Modules
 
-1. **Exact All-Degree (`n ≥ 2`) Factorization Integral** (`DualSmale11.exact_factorization_integral`):
-   $$n\,Q_j(1 + d) = (1 + d_j)\,C_n(d) + \Delta_{n,j}(d),$$
-   where $C_n(d) = \sum_{r=0}^{n-1}\frac{(-1)^r}{\binom{n-1}{r}} e_r(d)$ is independent of $j$, and the residual $\Delta_{n,j}(d) = O(\|d_j\|^2 \|d\|^{n-1})$ is given by an exact Beta-weighted integral along $[0, 1]$.
-
-2. **Universal All-Degree (`n ≥ 5`) Centered Local Ball** (`DualSmale11.all_n_centered_local_ball`, `DualSmale11.all_n_stage0_centered_polynomial`):
-   For **every** degree $n \ge 5$ and every normalized polynomial $P \in \mathbb{C}[X]$ whose inverse critical points satisfy $\|w_j - \bar{w}\| \le \frac{1}{4}\|\bar{w}\|$ ($\bar{w} \ne 0$), either $\exists \zeta$ with $P'(\zeta) = 0$ and $|P(\zeta)/\zeta| > 1/n$, or $P(z) = (1 - (1 - cz)^n)/(nc)$.
-
-3. **Sharp Degree-11 Centered Local Ball** (`DualSmale11.degree11_centered_local_ball`, `DualSmale11.degree11_stage0_centered_polynomial`):
-   Explicit centered relative radius **$\rho = 9/25 = 0.36$** with explicit curvature $\mu = 3/10$.
-
-4. **Degree-11 Unit-Disk Stage-0 Local Ball at $\delta = 1/5 = 0.20$** (`DualSmale11.degree11_stage0_unit_disk_ball`, `DualSmale11.degree11_stage0_unit_disk_polynomial`):
-   For **all** 10 inverse critical points simultaneously ($w_0 = 1$, $\|w_j\| \le 1$, $\|w_j - 1\| \le 1/5$), the Dual Smale conjecture holds strictly (unless all $w_j = 1$) with **zero boxes** — doubling the classical $\delta = 1/10$ radius ($2^8 = 256\times$ reduction in 8D singular corner volume) and eliminating the Stage-0 outer boundary altogether.
-
-5. **Degree-11 Unrestricted Disk Local Ball at $\delta = 1/6$** (`DualSmale11.degree11_unrestricted_disk_ball`, `DualSmale11.degree11_stage0_unrestricted_polynomial`):
-   Holds on $\|w_j - 1\| \le 1/6$ with no unit-disk or normalization hypothesis.
+1. **[`DualSmale11/Defs.lean`](lean/DualSmale11/Defs.lean)**: Core definitions and the all-degree (`n ≥ 2`) Fundamental Theorem of Algebra bridge (`exists_invCrits_representation`, `polyFromInvCrits_const_eval`).
+2. **[`DualSmale11/ExactFactorization.lean`](lean/DualSmale11/ExactFactorization.lean)**:
+   - Exact all-degree (`n ≥ 2`) order-`n` factorization integral: $n\,Q_j(1 + d) = (1 + d_j)\,C_n(d) + \Delta_{n,j}(d)$.
+   - Elementary double-counting bound on $e_r(d) / \binom{m}{r}$ and AM-GM + polynomial-antiderivative bound on $\|\Delta_{n,j}(d)\|$.
+3. **[`DualSmale11/Stage0LocalBall.lean`](lean/DualSmale11/Stage0LocalBall.lean)** (**Zero-Box Stage 0**):
+   - **All `n ≥ 5`**: uniform centered ball $\rho = 1/4$ (`all_n_centered_local_ball`, `all_n_stage0_centered_polynomial`).
+   - **Degree `11` centered**: sharp relative radius $\rho = 9/25 = 0.36$ (`degree11_centered_local_ball`).
+   - **Degree `11` Stage 0 unit disk (all 10 vars)**: $\delta = 1/5 = 0.20$ (`degree11_stage0_unit_disk_ball`, `degree11_stage0_unit_disk_polynomial`), doubling the classical $\delta = 1/10$ radius ($2^8 = 256\times$ corner volume reduction) and eliminating `stage0_outer`.
+   - **Degree `11` unrestricted disk**: $\delta = 1/6$ (`degree11_unrestricted_disk_ball`, `degree11_stage0_unrestricted_polynomial`).
+4. **[`DualSmale11/GraceWalshSzego.lean`](lean/DualSmale11/GraceWalshSzego.lean)**: Laguerre Polar Derivative Theorem + Grace–Walsh–Szegő Coincidence Theorem on the closed unit disk, any scaled disk `‖z‖ ≤ R`, and any shifted closed ball `‖z - a‖ ≤ R`.
+5. **[`DualSmale11/SchurCohn.lean`](lean/DualSmale11/SchurCohn.lean)**: Minimum Modulus Principle, clopen homotopy zero-freeness, **arbitrary-degree recursive Schur–Cohn** (`schurCohn_zero_free`), **pure-kernel Fejér–Riesz Circle SOS** (`poly_gt_one_on_disk_of_schur_sos`), and **center-to-box homotopy transfer** (`poly_gt_one_of_center_and_perturbation`).
+6. **[`DualSmale11/KVarGWS.lean`](lean/DualSmale11/KVarGWS.lean)**:
+   - Exact all-`(n, k)` multiaffine representation of $n\,Q_i(u \mathbin{\Vert} z)$ and unified **complex-combination `k`-var GWS closure theorem** (`kvar_gws_combo_exceeds_one`, covering 0/1/2/3/4-var GWS uniformly), plus direct Schur–Cohn + SOS and center-to-box homotopy corollaries.
+   - Three complete literal-polynomial (`P : ℂ[X]`) Degree-11 symmetry & Stage-0 (`δ = 1/5`) reductions (`dual_smale_11_reduce_to_outside_stage0`, `dual_smale_11_reduce_to_modulus_sorted`, `dual_smale_11_reduce_to_max_dist1`).
