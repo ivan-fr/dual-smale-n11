@@ -483,7 +483,7 @@ theorem elemSym_const_add (m : ℕ) (a : ℂ) (η : Fin m → ℂ) (k : ℕ) :
       rw [zero_pow hkj, mul_zero, zero_mul]
     rw [hrest, zero_add]
   · have hscale : (fun i : Fin m => a + η i) = fun i => (1 + η i / a) * a := by
-      ext i; field_simp [ha]; ring
+      ext i; field_simp [ha]
     rw [hscale, elemSym_mul_scale, elemSym_one_add, Finset.sum_mul]
     apply Finset.sum_congr rfl; intro j hj
     have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)

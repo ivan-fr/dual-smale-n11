@@ -152,9 +152,9 @@ theorem schur_cohn_step {d : ℕ} (a : Fin (d + 2) → ℂ)
     intro z
     dsimp only [TP, P, Pstar, evalCoeffVec, schurCohnNext]
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-    have hlast_rev : (Fin.last (d + 1)).rev = 0 := by ext; simp [Fin.rev]
+    have hlast_rev : (Fin.last (d + 1)).rev = 0 := Fin.rev_last (d + 1)
     have hcast_rev : ∀ k : Fin (d + 1), k.castSucc.rev = k.rev.succ := by
-      intro k; ext; simp [Fin.rev]; omega
+      intro k; ext; simp [Fin.val_rev]; omega
     simp_rw [hlast_rev, hcast_rev, Fin.val_castSucc, Fin.val_last]
     rw [mul_add, mul_add, Finset.mul_sum, Finset.mul_sum]
     have hkill : starRingEnd ℂ (a 0) * (a (Fin.last (d + 1)) * z ^ (d + 1)) -
@@ -278,20 +278,20 @@ theorem schurCohn_zero_free : ∀ {d : ℕ} (a : Fin (d + 1) → ℂ),
     schurCohnOk a → ∀ z : ℂ, ‖z‖ ≤ 1 → evalCoeffVec a z ≠ 0
   | 0, a, hok, z, _ => by
       dsimp only [evalCoeffVec]
-      simpa using hok
+      simpa [schurCohnOk] using hok
   | _ + 1, a, ⟨hnorm, hnext⟩, z, hz =>
       schur_cohn_step a hnorm (schurCohn_zero_free (schurCohnNext a) hnext) z hz
 
 /-- **Pure-Kernel Circle SOS Lower Bound Criterion (Fejér-Riesz Certificate)**:
     If `c > 0` and on the unit circle `‖u‖ = 1` we have a finite sum-of-squares decomposition
     `‖P u‖ ^ 2 - c ^ 2 = ∑ r : Fin L, ‖S r u‖ ^ 2`, then `c ≤ ‖P u‖` for all `‖u‖ = 1`. -/
-theorem circle_lower_bound_of_sos {L : ℕ} {P : ℂ → ℂ} {S : Fin L → ℂ → ℂ} {c : ℝ} (hc : 0 ≤ c)
+theorem circle_lower_bound_of_sos {L : ℕ} {P : ℂ → ℂ} {S : Fin L → ℂ → ℂ} {c : ℝ}
     (hsos : ∀ u : ℂ, ‖u‖ = 1 → ‖P u‖ ^ 2 - c ^ 2 = ∑ r : Fin L, ‖S r u‖ ^ 2) :
     ∀ u : ℂ, ‖u‖ = 1 → c ≤ ‖P u‖ := by
   intro u hu
   have hsum_nn : 0 ≤ ∑ r : Fin L, ‖S r u‖ ^ 2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
   have hsq : c ^ 2 ≤ ‖P u‖ ^ 2 := by linarith [hsos u hu]
-  nlinarith only [hsq, hc, norm_nonneg (P u)]
+  nlinarith only [hsq, norm_nonneg (P u)]
 
 /-- **Combined Schur-Cohn + Circle SOS Closure Theorem on the Closed Unit Disk**:
     If `schurCohnOk a` holds and `‖evalCoeffVec a u‖ ^ 2 - c ^ 2 = ∑ r, ‖S r u‖ ^ 2`
@@ -302,7 +302,7 @@ theorem poly_gt_one_on_disk_of_schur_sos {d L : ℕ} (a : Fin (d + 1) → ℂ)
     (hsos : ∀ u : ℂ, ‖u‖ = 1 → ‖evalCoeffVec a u‖ ^ 2 - c ^ 2 = ∑ r : Fin L, ‖S r u‖ ^ 2) :
     ∀ z : ℂ, ‖z‖ ≤ 1 → 1 < ‖evalCoeffVec a z‖ := by
   have hmin := min_modulus_closedBall zero_lt_one (by linarith) (differentiable_evalCoeffVec a)
-    (schurCohn_zero_free a hschur) (circle_lower_bound_of_sos (by linarith) hsos)
+    (schurCohn_zero_free a hschur) (circle_lower_bound_of_sos hsos)
   intro z hz
   exact lt_of_lt_of_le hc (hmin z hz)
 
@@ -321,9 +321,13 @@ theorem poly_gt_one_of_center_and_perturbation {d : ℕ} (a_c a : Fin (d + 1) �
     evalCoeffVec a_c z + (t : ℂ) * (evalCoeffVec a z - evalCoeffVec a_c z)
   have hcont : Continuous (Function.uncurry F) := by
     dsimp only [Function.uncurry, F]
-    have hc1 := (continuous_evalCoeffVec a_c).comp continuous_snd
-    have hc2 := (continuous_evalCoeffVec a).comp continuous_snd
-    exact hc1.add ((Complex.continuous_ofReal.comp continuous_fst).mul (hc2.sub hc1))
+    have hc1 : Continuous (fun p : ℝ × ℂ => evalCoeffVec a_c p.2) :=
+      (continuous_evalCoeffVec a_c).comp continuous_snd
+    have hc2 : Continuous (fun p : ℝ × ℂ => evalCoeffVec a p.2) :=
+      (continuous_evalCoeffVec a).comp continuous_snd
+    have hct : Continuous (fun p : ℝ × ℂ => (p.1 : ℂ)) :=
+      Complex.continuous_ofReal.comp continuous_fst
+    exact hc1.add (hct.mul (hc2.sub hc1))
   have hdiff : ∀ t ∈ Icc (0 : ℝ) 1, Differentiable ℂ (F t) := fun t _ =>
     (differentiable_evalCoeffVec a_c).add
       (((differentiable_evalCoeffVec a).sub (differentiable_evalCoeffVec a_c)).const_mul (t : ℂ))
