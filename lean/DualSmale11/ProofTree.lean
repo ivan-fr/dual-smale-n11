@@ -473,7 +473,7 @@ private def rotFwd {k : ℕ} (hk : k + 1 < 10) (i : Fin 10) : Fin 10 :=
   else if h : 2 ≤ i.val ∧ i.val ≤ k + 1 then ⟨i.val - 1, by omega⟩
   else i
 
-private def rotInv (k : ℕ) (j : Fin 10) : Fin 10 :=
+private def rotInv {k : ℕ} (hk : k + 1 < 10) (j : Fin 10) : Fin 10 :=
   if j.val = k + 1 then ⟨1, by omega⟩
   else if h : 1 ≤ j.val ∧ j.val ≤ k then ⟨j.val + 1, by omega⟩
   else j
@@ -482,7 +482,7 @@ private def rotInv (k : ℕ) (j : Fin 10) : Fin 10 :=
     and fixing `0` and `k+2..9`. -/
 private def rotateToSlot1Perm {k : ℕ} (hk : k + 1 < 10) : Equiv.Perm (Fin 10) where
   toFun := rotFwd hk
-  invFun := rotInv k
+  invFun := rotInv hk
   left_inv i := by
     by_cases h1 : i.val = 1
     · have hy : rotFwd hk i = ⟨k + 1, hk⟩ := by unfold rotFwd; rw [if_pos h1]
@@ -498,14 +498,14 @@ private def rotateToSlot1Perm {k : ℕ} (hk : k + 1 < 10) : Equiv.Perm (Fin 10) 
         rw [hy]; ext; unfold rotInv; rw [if_neg hne, dif_neg hrg]
   right_inv j := by
     by_cases hk1 : j.val = k + 1
-    · have hy : rotInv k j = ⟨1, by omega⟩ := by unfold rotInv; rw [if_pos hk1]
+    · have hy : rotInv hk j = ⟨1, by omega⟩ := by unfold rotInv; rw [if_pos hk1]
       rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_pos rfl]; dsimp; omega
     · by_cases hrg : 1 ≤ j.val ∧ j.val ≤ k
-      · have hy : rotInv k j = ⟨j.val + 1, by omega⟩ := by unfold rotInv; rw [if_neg hk1, dif_pos hrg]
+      · have hy : rotInv hk j = ⟨j.val + 1, by omega⟩ := by unfold rotInv; rw [if_neg hk1, dif_pos hrg]
         have hne1 : j.val + 1 ≠ 1 := by omega
         have hrg2 : 2 ≤ j.val + 1 ∧ j.val + 1 ≤ k + 1 := by omega
-        rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_neg hne1, dif_pos hrg2]; dsimp; omega
-      · have hy : rotInv k j = j := by unfold rotInv; rw [if_neg hk1, dif_neg hrg]
+        rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_neg hne1, dif_pos hrg2]
+      · have hy : rotInv hk j = j := by unfold rotInv; rw [if_neg hk1, dif_neg hrg]
         have hne1 : j.val ≠ 1 := by omega
         have hrg2 : ¬ (2 ≤ j.val ∧ j.val ≤ k + 1) := by omega
         rw [hy]; ext; unfold rotFwd; rw [if_neg hne1, dif_neg hrg2]
