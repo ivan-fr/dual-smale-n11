@@ -151,7 +151,7 @@ theorem schur_cohn_step {d : ℕ} (a : Fin (d + 2) → ℂ)
   have hTP_eq : ∀ z : ℂ, TP z = starRingEnd ℂ (a 0) * P z - a (Fin.last (d + 1)) * Pstar z := by
     intro z
     dsimp only [TP, P, Pstar, evalCoeffVec, schurCohnNext]
-    rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
+    conv_rhs => rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
     have hlast_rev : (Fin.last (d + 1)).rev = 0 := Fin.rev_last (d + 1)
     have hcast_rev : ∀ k : Fin (d + 1), k.castSucc.rev = k.rev.succ := by
       intro k; ext; simp [Fin.val_rev]; omega
@@ -312,7 +312,7 @@ theorem poly_gt_one_on_disk_of_schur_sos {d L : ℕ} (a : Fin (d + 1) → ℂ)
     and `‖evalCoeffVec a u - evalCoeffVec a_c u‖ ≤ ε` on `‖u‖ = 1` with `1 + ε < c`,
     then `1 < ‖evalCoeffVec a z‖` for ALL `‖z‖ ≤ 1` (with zero Schur-Cohn needed at `a`!). -/
 theorem poly_gt_one_of_center_and_perturbation {d : ℕ} (a_c a : Fin (d + 1) → ℂ)
-    {c ε : ℝ} (hε : 0 ≤ ε) (hmargin : 1 + ε < c)
+    {c ε : ℝ} (_hε : 0 ≤ ε) (hmargin : 1 + ε < c)
     (hschur : schurCohnOk a_c)
     (hcenter_bdy : ∀ u : ℂ, ‖u‖ = 1 → c ≤ ‖evalCoeffVec a_c u‖)
     (hpert_bdy : ∀ u : ℂ, ‖u‖ = 1 → ‖evalCoeffVec a u - evalCoeffVec a_c u‖ ≤ ε) :
