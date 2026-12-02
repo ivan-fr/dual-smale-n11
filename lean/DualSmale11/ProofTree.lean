@@ -464,6 +464,52 @@ theorem of_tighten_R {k m : ℕ} {hkm : (k + 1) + m = 10}
   have h2 : ‖v i‖ ≤ (boxes i).rHi := (PolarBox.mem_norm_bounds hi_val (hv i)).2
   exact le_min (hz t) (le_trans h1 h2)
 
+/-- Prepend a single element `x` at slot `0` of a `Fin k → α` vector. -/
+def consVec {α : Type*} {k : ℕ} (x : α) (v : Fin k → α) : Fin (k + 1) → α :=
+  fun i => if h : i.val = 0 then x else v ⟨i.val - 1, by omega⟩
+
+/-- Rotate slot `k + 1` down to slot `1` inside `Fin 10`, shifting `1..k` up to `2..k+1`
+    and fixing `0` and `k+2..9`. -/
+private def rotateToSlot1Perm {k : ℕ} (hk : k + 1 < 10) : Equiv.Perm (Fin 10) where
+  toFun i :=
+    if i.val = 1 then ⟨k + 1, hk⟩
+    else if h : 2 ≤ i.val ∧ i.val ≤ k + 1 then ⟨i.val - 1, by omega⟩
+    else i
+  invFun j :=
+    if j.val = k + 1 then ⟨1, by omega⟩
+    else if h : 1 ≤ j.val ∧ j.val ≤ k then ⟨j.val + 1, by omega⟩
+    else j
+  left_inv i := by
+    ext
+    dsimp only
+    by_cases h1 : i.val = 1
+    · simp [h1]
+    · by_cases h2 : 2 ≤ i.val ∧ i.val ≤ k + 1
+      · have hne : i.val - 1 ≠ k + 1 := by omega
+        have hrg : 1 ≤ i.val - 1 ∧ i.val - 1 ≤ k := by omega
+        simp only [h1, h2, ↓reduceIte, ↓reduceDIte]
+        simp only [hne, hrg, ↓reduceIte, ↓reduceDIte]
+        omega
+      · have hne : i.val ≠ k + 1 := by omega
+        have hrg : ¬ (1 ≤ i.val ∧ i.val ≤ k) := by omega
+        simp only [h1, h2, ↓reduceIte, ↓reduceDIte]
+        simp only [hne, hrg, ↓reduceIte, ↓reduceDIte]
+  right_inv j := by
+    ext
+    dsimp only
+    by_cases hk1 : j.val = k + 1
+    · simp [hk1]
+    · by_cases hrg : 1 ≤ j.val ∧ j.val ≤ k
+      · have hne1 : j.val + 1 ≠ 1 := by omega
+        have hrg2 : 2 ≤ j.val + 1 ∧ j.val + 1 ≤ k + 1 := by omega
+        simp only [hk1, hrg, ↓reduceIte, ↓reduceDIte]
+        simp only [hne1, hrg2, ↓reduceIte, ↓reduceDIte]
+        omega
+      · have hne1 : j.val ≠ 1 := by omega
+        have hrg2 : ¬ (2 ≤ j.val ∧ j.val ≤ k + 1) := by omega
+        simp only [hk1, hrg, ↓reduceIte, ↓reduceDIte]
+        simp only [hne1, hrg2, ↓reduceIte, ↓reduceDIte]
+
 /-- **Rule 6 (Ordering C Stage-0 Prune)**: when `requireW1Out = true` and `B₀` lies inside `D(1, 1/5)`. -/
 theorem of_stage0_w1_prune {k m : ℕ} {hkm : (k + 1) + m = 10}
     {boxes : Fin k → PolarBox} {R : ℝ} {ordFrom : ℕ} {reqOut : Bool}
@@ -474,6 +520,130 @@ theorem of_stage0_w1_prune {k m : ℕ} {hkm : (k + 1) + m = 10}
   have hle := (PolarBox.mem_dist_to_one_bounds hB0 (hv ⟨0, hk0⟩)).2
   have hgt := hw1 rfl hk0
   linarith
+
+/-- **Rule 6b (Ordering B Stage-0 Corner Witness Extraction)**:
+    When `requireOut = true` and EVERY currently boxed variable `B₀, ..., B_{k-1}` lies inside
+    the Stage-0 ball `D(1, 1/5)`, the outside-ball witness `1/5 < ‖w - 1‖` MUST lie in the tail `z`.
+    Extracting that witness into slot `0` (covered by the 4 quadrants `fullQuad q 0 R`) upgrades
+    the node directly to `requireW1Out = true` (so sub-boxes of slot `0` inside `D(1, 1/5)` are
+    immediately pruned by `of_stage0_w1_prune`) while preserving descending-modulus ordering from
+    `ordFrom + 1` onward! Closes Ordering B's single `(1, 1)` extremal corner (`tid = 776`). -/
+theorem of_stage0_extract_to_orderingC {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10}
+    {boxes : Fin k → PolarBox} {R : ℝ} {ordFrom : ℕ} {reqW1 : Bool}
+    (hval : ∀ i : Fin k, (boxes i).Valid)
+    (hall_in : ∀ i : Fin k, ‖(boxes i).center - 1‖ + (boxes i).radius ≤ 1 / 5)
+    (hquads : ∀ q : Fin 4,
+      BoxNodeClosed (show ((k + 1) + 1) + m = 10 by omega)
+        (consVec (PolarBox.fullQuad q 0 R) boxes) R (ordFrom + 1) false true) :
+    BoxNodeClosed hkm boxes R ordFrom true reqW1 := by
+  intro v z hv hz hord htail hout _
+  have hz_out : ∃ t₀ : Fin (m + 1), (1 / 5 : ℝ) < ‖z t₀ - 1‖ := by
+    rcases hout rfl with ⟨i, hi⟩ | ht
+    · have hle := (PolarBox.mem_dist_to_one_bounds (hval i) (hv i)).2
+      linarith [hall_in i]
+    · exact ht
+  rcases hz_out with ⟨t₀, ht₀⟩
+  rcases PolarBox.exists_mem_fullQuad (norm_nonneg (z t₀)) (hz t₀) with ⟨q, hq⟩
+  set τ : Equiv.Perm (Fin (m + 1)) := Equiv.swap 0 t₀
+  set z' : Fin m → ℂ := fun t => z (τ t.succ)
+  set v' : Fin (k + 1) → ℂ := consVec (z t₀) v
+  have hsub : ∃ j : Fin 10,
+      1 < ‖(11 : ℂ) * dualSmaleQuotient 11
+        (appendInvCrits (n := 11) (show ((k + 1) + 1) + m = 10 by omega) (prependOne v') z') j‖ := by
+    apply hquads q v' z'
+    · intro i
+      unfold v' consVec
+      by_cases hi0 : i.val = 0
+      · simp only [hi0, ↓reduceDIte]; exact hq
+      · simp only [hi0, ↓reduceDIte]; exact hv ⟨i.val - 1, by omega⟩
+    · intro t'; exact hz (τ t'.succ)
+    · intro i j hi hij
+      have hi0 : i.val ≠ 0 := by omega
+      have hj0 : j.val ≠ 0 := by omega
+      unfold v' consVec
+      simp only [hi0, hj0, ↓reduceDIte]
+      exact hord ⟨i.val - 1, by omega⟩ ⟨j.val - 1, by omega⟩ (by dsimp; omega) (by dsimp; omega)
+    · intro i t' hi
+      have hi0 : i.val ≠ 0 := by omega
+      unfold v' consVec
+      simp only [hi0, ↓reduceDIte]
+      exact htail ⟨i.val - 1, by omega⟩ (τ t'.succ) (by dsimp; omega)
+    · intro hf; exact absurd hf (by decide)
+    · intro _ h0
+      simpa [v', consVec] using ht₀
+  set σ₁ : Equiv.Perm (Fin 10) := liftTailPerm (n := 11) hkm τ
+  set σ₂ : Equiv.Perm (Fin 10) := rotateToSlot1Perm (show k + 1 < 10 by omega)
+  set σ : Equiv.Perm (Fin 10) := σ₂.trans σ₁
+  have happ_eq :
+      appendInvCrits (n := 11) (show ((k + 1) + 1) + m = 10 by omega) (prependOne v') z' =
+      fun i => appendInvCrits (n := 11) hkm (prependOne v) z (σ i) := by
+    funext i
+    unfold appendInvCrits finAppend prependOne v' consVec
+    by_cases hi0 : i.val = 0
+    · have hσ2 : σ₂ i = i := by
+        have h1 : i.val ≠ 1 := by omega
+        have h2 : ¬ (2 ≤ i.val ∧ i.val ≤ k + 1) := by omega
+        dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+        simp only [h1, h2, ↓reduceIte, ↓reduceDIte]
+      have hσ : σ i = i := by
+        rw [Equiv.trans_apply, hσ2]
+        have hlt : i.val < k + 1 := by omega
+        simp [σ₁, liftTailPerm, hlt]
+      rw [hσ]
+      have hk1 : i.val < k + 1 := by omega
+      have hk2 : i.val < k + 1 + 1 := by omega
+      simp [hi0, hk1, hk2]
+    · by_cases hi1 : i.val = 1
+      · have hσ2 : σ₂ i = ⟨k + 1, by omega⟩ := by
+          dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+          simp [hi1]
+        have hσ : (σ i).val = (k + 1) + t₀.val := by
+          rw [Equiv.trans_apply, hσ2]
+          have hge : ¬ (k + 1 < k + 1) := lt_irrefl _
+          have h0 : (⟨k + 1 - (k + 1), by omega⟩ : Fin (m + 1)) = 0 := by ext; simp
+          simp [σ₁, liftTailPerm, hge, h0, τ]
+        have hk2 : i.val < k + 1 + 1 := by omega
+        have hσ_ge : ¬ (σ i).val < k + 1 := by omega
+        have hidx : (⟨(σ i).val - (k + 1), by omega⟩ : Fin (m + 1)) = t₀ := by ext; simp [hσ]
+        have hi1_sub : i.val - 1 = 0 := by omega
+        simp only [Fin.val_cast, hk2, hi0, hi1_sub, hσ_ge, ↓reduceDIte]
+        exact congrArg z hidx.symm
+      · by_cases hik : i.val < k + 1 + 1
+        · have hrg : 2 ≤ i.val ∧ i.val ≤ k + 1 := by omega
+          have hσ2 : σ₂ i = ⟨i.val - 1, by omega⟩ := by
+            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+            simp only [hi1, hrg, ↓reduceIte, ↓reduceDIte]
+          have hσ : σ i = ⟨i.val - 1, by omega⟩ := by
+            rw [Equiv.trans_apply, hσ2]
+            have hlt : i.val - 1 < k + 1 := by omega
+            simp [σ₁, liftTailPerm, hlt]
+          have hσ_val : (σ i).val = i.val - 1 := by rw [hσ]
+          have hσ_lt : (σ i).val < k + 1 := by omega
+          have hσ_ne0 : (σ i).val ≠ 0 := by omega
+          have hi1_ne0 : i.val - 1 ≠ 0 := by omega
+          simp only [Fin.val_cast, hik, hi0, hi1_ne0, hσ_lt, hσ_ne0, ↓reduceDIte]
+          congr 1; ext; dsimp; omega
+        · have hrg : ¬ (2 ≤ i.val ∧ i.val ≤ k + 1) := by omega
+          have hσ2 : σ₂ i = i := by
+            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+            simp only [hi1, hrg, ↓reduceIte, ↓reduceDIte]
+          have hσ : (σ i).val = (k + 1) + (τ ⟨i.val - (k + 1), by omega⟩).val := by
+            rw [Equiv.trans_apply, hσ2]
+            have hge : ¬ i.val < k + 1 := by omega
+            simp [σ₁, liftTailPerm, hge]
+          have hσ_ge : ¬ (σ i).val < k + 1 := by omega
+          have hidx : (⟨(σ i).val - (k + 1), by omega⟩ : Fin (m + 1)) = τ ⟨i.val - (k + 1), by omega⟩ := by
+            ext; simp [hσ]
+          have hsucc : (⟨i.val - (k + 1 + 1), by omega⟩ : Fin m).succ = ⟨i.val - (k + 1), by omega⟩ := by
+            ext; simp; omega
+          simp only [Fin.val_cast, hik, hσ_ge, ↓reduceDIte]
+          dsimp only [z']
+          rw [hsucc, hidx]
+  rcases hsub with ⟨j, hj⟩
+  refine ⟨σ j, ?_⟩
+  rw [happ_eq, dualSmaleQuotient_comp_equiv (n := 11)
+    (appendInvCrits (n := 11) hkm (prependOne v) z) σ j] at hj
+  exact hj
 
 /-- **Rule 7 (Adaptive `r_cut` + 4-Quadrant Drop)**:
     Closes the `r_cut` branch at level `k`, and drops the complement `rCut ≤ ‖z tMax‖ ≤ R`

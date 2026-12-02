@@ -40,6 +40,7 @@ import DualSmale11
 #print axioms DualSmale11.PolarBox.exists_mem_upperHalfQuad
 #print axioms DualSmale11.PolarBox.grid_cover
 #print axioms DualSmale11.radial_cut_or_drop_desc
+#print axioms DualSmale11.BoxNodeClosed.of_stage0_extract_to_orderingC
 #print axioms DualSmale11.BoxNodeClosed.of_rcut_drop
 #print axioms DualSmale11.BoxNodeClosed.of_gws_combo
 #print axioms DualSmale11.BoxNodeClosed.of_polar_schur_sos
