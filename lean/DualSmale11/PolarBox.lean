@@ -265,7 +265,7 @@ theorem mem_dist_to_one_bounds {B : PolarBox} (hB : B.Valid) {w : ℂ} (hw : B.m
   · have h1 : ‖B.center - 1‖ ≤ ‖w - 1‖ + ‖B.center - w‖ := by
       have heq : B.center - 1 = (w - 1) + (B.center - w) := by ring
       rw [heq]; exact norm_add_le _ _
-    rw [norm_sub_rev] at h1
+    rw [norm_sub_rev B.center w] at h1
     linarith
   · have h2 : ‖w - 1‖ ≤ ‖B.center - 1‖ + ‖w - B.center‖ := by
       have heq : w - 1 = (B.center - 1) + (w - B.center) := by ring
@@ -322,8 +322,9 @@ theorem exists_mem_fullQuad {rLo rHi : ℝ} {w : ℂ} (hlo : rLo ≤ ‖w‖) (h
     refine ⟨3, ‖w‖, t, hlo, hhi, ht0, ht1, ?_⟩
     have hw_eq : w = (-Complex.I) * z := by
       dsimp only [z]; rw [← mul_assoc]; simp
-    rw [hw_eq, hz, hz_norm]
-    simp [fullQuad, rotQ]; ring
+    calc w = (-Complex.I) * z := hw_eq
+      _ = (-Complex.I) * ((‖w‖ : ℂ) * stereoUnit t) := by rw [hz, hz_norm]
+      _ = (‖w‖ : ℂ) * rotQ (fullQuad 3 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]; ring
   · -- Q1: re ≤ 0, im ≥ 0 → multiply by `-I` to rotate into Q0
     set z : ℂ := (-Complex.I) * w
     have hz_re : 0 ≤ z.re := by simp [z]; linarith
@@ -333,8 +334,9 @@ theorem exists_mem_fullQuad {rLo rHi : ℝ} {w : ℂ} (hlo : rLo ≤ ‖w‖) (h
     refine ⟨1, ‖w‖, t, hlo, hhi, ht0, ht1, ?_⟩
     have hw_eq : w = Complex.I * z := by
       dsimp only [z]; rw [← mul_assoc]; simp
-    rw [hw_eq, hz, hz_norm]
-    simp [fullQuad, rotQ]; ring
+    calc w = Complex.I * z := hw_eq
+      _ = Complex.I * ((‖w‖ : ℂ) * stereoUnit t) := by rw [hz, hz_norm]
+      _ = (‖w‖ : ℂ) * rotQ (fullQuad 1 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]; ring
   · -- Q2: re ≤ 0, im ≤ 0 → multiply by `-1` to rotate into Q0
     set z : ℂ := -w
     have hz_re : 0 ≤ z.re := by simp [z]; linarith
@@ -343,8 +345,9 @@ theorem exists_mem_fullQuad {rLo rHi : ℝ} {w : ℂ} (hlo : rLo ≤ ‖w‖) (h
     rcases exists_stereo_firstQuad hz_re hz_im with ⟨t, ht0, ht1, hz⟩
     refine ⟨2, ‖w‖, t, hlo, hhi, ht0, ht1, ?_⟩
     have hw_eq : w = (-1 : ℂ) * z := by simp [z]
-    rw [hw_eq, hz, hz_norm]
-    simp [fullQuad, rotQ]; ring
+    calc w = (-1 : ℂ) * z := hw_eq
+      _ = (-1 : ℂ) * ((‖w‖ : ℂ) * stereoUnit t) := by rw [hz, hz_norm]
+      _ = (‖w‖ : ℂ) * rotQ (fullQuad 2 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]; ring
 
 /-- **EXACT UPPER-HALF-ANNULUS COVER BY 2 QUADRANTS** (`q ∈ {0, 1}`):
     Every `w : ℂ` with `rLo ≤ ‖w‖ ≤ rHi` and `0 ≤ w.im` lies in `fullQuad 0` or `fullQuad 1`. -/
@@ -365,8 +368,9 @@ theorem exists_mem_upperHalfQuad {rLo rHi : ℝ} {w : ℂ}
     refine ⟨‖w‖, t, hlo, hhi, ht0, ht1, ?_⟩
     have hw_eq : w = Complex.I * z := by
       dsimp only [z]; rw [← mul_assoc]; simp
-    rw [hw_eq, hz, hz_norm]
-    simp [fullQuad, rotQ]; ring
+    calc w = Complex.I * z := hw_eq
+      _ = Complex.I * ((‖w‖ : ℂ) * stereoUnit t) := by rw [hz, hz_norm]
+      _ = (‖w‖ : ℂ) * rotQ (fullQuad 1 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]; ring
 
 /-- **EXACT `nr × nt` GRID COVERING LEMMA** (1-to-1 with `split_grid` in `main.rs`):
     Any valid `PolarBox` `B` is covered by the `nr × nt` sub-boxes for `nr ≥ 1, nt ≥ 1`. -/
