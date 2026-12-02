@@ -86,17 +86,18 @@ theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m 
     have happ : (finAppend u z : Fin (k + 0) → ℂ) = u := by
       ext i
       unfold finAppend
-      simp [i.isLt]
+      simp
     rw [happ, Finset.sum_range_succ']
     simp only [Nat.sub_zero, elemSym_zero_right, mul_one]
     have hrest : ∑ r ∈ Finset.range d, elemSym k u (d - (r + 1)) * elemSym 0 z (r + 1) = 0 := by
       apply Finset.sum_eq_zero; intro r _; simp [elemSym]
     rw [hrest, zero_add]
+    rfl
   | succ m ih =>
     intro u z d
     cases d with
     | zero =>
-      simp only [Finset.sum_range_one, Nat.sub_zero, elemSym_zero_right, mul_one]
+      simp [elemSym_zero_right]
     | succ d =>
       set z' : Fin m → ℂ := fun i => z i.castSucc
       have hcast_app : (fun i : Fin (k + m) => finAppend u z i.castSucc) = finAppend u z' := by
@@ -109,7 +110,6 @@ theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m 
         unfold finAppend
         have hnot : ¬ (k + m < k) := by omega
         simp [hnot]
-        congr 1; ext; simp
       change elemSym (k + m) (fun i => finAppend u z i.castSucc) (d + 1) +
           finAppend u z (Fin.last (k + m)) * elemSym (k + m) (fun i => finAppend u z i.castSucc) d = _
       rw [hcast_app, hlast_app, ih u z' (d + 1), ih u z' d]
@@ -368,7 +368,8 @@ private lemma normalize_max_modulus_11 (w : Fin 10 → ℂ) (hw : ∀ j, w j ≠
     exact hmax (σ j) (Finset.mem_univ _)
   · intro j
     dsimp only [w']
-    rw [dualSmaleQuotient_scale (fun k => w (σ k)) j hc, dualSmaleQuotient_comp_equiv]
+    rw [dualSmaleQuotient_scale (n := 11) (fun k => w (σ k)) j hc,
+      dualSmaleQuotient_comp_equiv (n := 11) w σ j]
 
 /-- Helper: lift any permutation + optional conjugation back to the original tuple `w`. -/
 private lemma lift_conj_strict {w : Fin 10 → ℂ} (hconj : ∃ j : Fin 10,
@@ -547,7 +548,7 @@ theorem dual_smale_11_reduce_to_outside_stage0
       · exact houter w₃ hw₃0 hw₃_disk hw₃1 him hτ_sort
       · apply lift_conj_strict
         refine houter (fun k => starRingEnd ℂ (w₃ k)) (by simp [hw₃0]) ?_ ?_ ?_ ?_
-        · intro j; exact ⟨(map_ne_zero _).mpr (hw₃_disk j).1, by simpa using (hw₃_disk j).2⟩
+        · intro j; exact ⟨(_root_.map_ne_zero (starRingEnd ℂ)).mpr (hw₃_disk j).1, by simpa using (hw₃_disk j).2⟩
         · have hsub : starRingEnd ℂ (w₃ 1) - 1 = starRingEnd ℂ (w₃ 1 - 1) := by simp
           rw [hsub, Complex.norm_conj]; exact hw₃1
         · simp only [Complex.conj_im]; linarith
@@ -557,7 +558,8 @@ theorem dual_smale_11_reduce_to_outside_stage0
     refine ⟨π₁ (τ j), ?_⟩
     have hQeq : dualSmaleQuotient 11 w₃ j = dualSmaleQuotient 11 w₁ (π₁ (τ j)) := by
       dsimp only [w₃, w₂]
-      rw [dualSmaleQuotient_comp_equiv w₂ τ j, dualSmaleQuotient_comp_equiv w₁ π₁ (τ j)]
+      rw [dualSmaleQuotient_comp_equiv (n := 11) w₂ τ j,
+        dualSmaleQuotient_comp_equiv (n := 11) w₁ π₁ (τ j)]
     rwa [← hQeq]
 
 /-- **DEGREE-11 MASTER REDUCTION (ORDERING B — FULL MODULUS SORTED `w 1..w 9` + STAGE-0 WITNESS)**:
@@ -618,7 +620,7 @@ theorem dual_smale_11_reduce_to_modulus_sorted
       · exact houter w₂ hw₂0 hw₂_disk him hτ_sort hw₂_wit
       · apply lift_conj_strict
         refine houter (fun k => starRingEnd ℂ (w₂ k)) (by simp [hw₂0]) ?_ ?_ ?_ ?_
-        · intro j; exact ⟨(map_ne_zero _).mpr (hw₂_disk j).1, by simpa using (hw₂_disk j).2⟩
+        · intro j; exact ⟨(_root_.map_ne_zero (starRingEnd ℂ)).mpr (hw₂_disk j).1, by simpa using (hw₂_disk j).2⟩
         · simp only [Complex.conj_im]; linarith
         · intro i j hi hij; simp only [Complex.norm_conj]; exact hτ_sort i j hi hij
         · rcases hw₂_wit with ⟨jw, hjw⟩
@@ -629,7 +631,7 @@ theorem dual_smale_11_reduce_to_modulus_sorted
     apply lift_w₁
     refine ⟨τ j, ?_⟩
     have hQeq : dualSmaleQuotient 11 w₂ j = dualSmaleQuotient 11 w₁ (τ j) :=
-      dualSmaleQuotient_comp_equiv w₁ τ j
+      dualSmaleQuotient_comp_equiv (n := 11) w₁ τ j
     rwa [← hQeq]
 
 /-- **DEGREE-11 MASTER REDUCTION (ORDERING A — MAX DISTANCE FROM `1` AT `w 1`)**:
@@ -696,7 +698,7 @@ theorem dual_smale_11_reduce_to_max_dist1
       · exact houter w₂ hw₂0 hw₂_disk hw₂1 hw₂_max him
       · apply lift_conj_strict
         refine houter (fun k => starRingEnd ℂ (w₂ k)) (by simp [hw₂0]) ?_ ?_ ?_ ?_
-        · intro j; exact ⟨(map_ne_zero _).mpr (hw₂_disk j).1, by simpa using (hw₂_disk j).2⟩
+        · intro j; exact ⟨(_root_.map_ne_zero (starRingEnd ℂ)).mpr (hw₂_disk j).1, by simpa using (hw₂_disk j).2⟩
         · have hsub : starRingEnd ℂ (w₂ 1) - 1 = starRingEnd ℂ (w₂ 1 - 1) := by simp
           rw [hsub, Complex.norm_conj]; exact hw₂1
         · intro j
@@ -709,7 +711,7 @@ theorem dual_smale_11_reduce_to_max_dist1
     apply lift_w₁
     refine ⟨π j, ?_⟩
     have hQeq : dualSmaleQuotient 11 w₂ j = dualSmaleQuotient 11 w₁ (π j) :=
-      dualSmaleQuotient_comp_equiv w₁ π j
+      dualSmaleQuotient_comp_equiv (n := 11) w₁ π j
     rwa [← hQeq]
 
 end DualSmale11
