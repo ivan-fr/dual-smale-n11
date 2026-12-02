@@ -468,41 +468,47 @@ theorem of_tighten_R {k m : ℕ} {hkm : (k + 1) + m = 10}
 def consVec {α : Type*} {k : ℕ} (x : α) (v : Fin k → α) : Fin (k + 1) → α :=
   fun i => if h : i.val = 0 then x else v ⟨i.val - 1, by omega⟩
 
+private def rotFwd {k : ℕ} (hk : k + 1 < 10) (i : Fin 10) : Fin 10 :=
+  if i.val = 1 then ⟨k + 1, hk⟩
+  else if h : 2 ≤ i.val ∧ i.val ≤ k + 1 then ⟨i.val - 1, by omega⟩
+  else i
+
+private def rotInv (k : ℕ) (j : Fin 10) : Fin 10 :=
+  if j.val = k + 1 then ⟨1, by omega⟩
+  else if h : 1 ≤ j.val ∧ j.val ≤ k then ⟨j.val + 1, by omega⟩
+  else j
+
 /-- Rotate slot `k + 1` down to slot `1` inside `Fin 10`, shifting `1..k` up to `2..k+1`
     and fixing `0` and `k+2..9`. -/
 private def rotateToSlot1Perm {k : ℕ} (hk : k + 1 < 10) : Equiv.Perm (Fin 10) where
-  toFun i :=
-    if i.val = 1 then ⟨k + 1, hk⟩
-    else if h : 2 ≤ i.val ∧ i.val ≤ k + 1 then ⟨i.val - 1, by omega⟩
-    else i
-  invFun j :=
-    if j.val = k + 1 then ⟨1, by omega⟩
-    else if h : 1 ≤ j.val ∧ j.val ≤ k then ⟨j.val + 1, by omega⟩
-    else j
+  toFun := rotFwd hk
+  invFun := rotInv k
   left_inv i := by
-    ext
-    dsimp only
     by_cases h1 : i.val = 1
-    · rw [if_pos h1]; dsimp only; rw [if_pos rfl]; dsimp only; omega
+    · have hy : rotFwd hk i = ⟨k + 1, hk⟩ := by unfold rotFwd; rw [if_pos h1]
+      rw [hy]; ext; unfold rotInv; dsimp only; rw [if_pos rfl]; dsimp; omega
     · by_cases h2 : 2 ≤ i.val ∧ i.val ≤ k + 1
-      · have hne : i.val - 1 ≠ k + 1 := by omega
+      · have hy : rotFwd hk i = ⟨i.val - 1, by omega⟩ := by unfold rotFwd; rw [if_neg h1, dif_pos h2]
+        have hne : i.val - 1 ≠ k + 1 := by omega
         have hrg : 1 ≤ i.val - 1 ∧ i.val - 1 ≤ k := by omega
-        rw [if_neg h1, dif_pos h2]; dsimp only; rw [if_neg hne, dif_pos hrg]; dsimp only; omega
-      · have hne : i.val ≠ k + 1 := by omega
+        rw [hy]; ext; unfold rotInv; dsimp only; rw [if_neg hne, dif_pos hrg]; dsimp; omega
+      · have hy : rotFwd hk i = i := by unfold rotFwd; rw [if_neg h1, dif_neg h2]
+        have hne : i.val ≠ k + 1 := by omega
         have hrg : ¬ (1 ≤ i.val ∧ i.val ≤ k) := by omega
-        rw [if_neg h1, dif_neg h2, if_neg hne, dif_neg hrg]
+        rw [hy]; ext; unfold rotInv; rw [if_neg hne, dif_neg hrg]
   right_inv j := by
-    ext
-    dsimp only
     by_cases hk1 : j.val = k + 1
-    · rw [if_pos hk1]; dsimp only; rw [if_pos rfl]; dsimp only; omega
+    · have hy : rotInv k j = ⟨1, by omega⟩ := by unfold rotInv; rw [if_pos hk1]
+      rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_pos rfl]; dsimp; omega
     · by_cases hrg : 1 ≤ j.val ∧ j.val ≤ k
-      · have hne1 : j.val + 1 ≠ 1 := by omega
+      · have hy : rotInv k j = ⟨j.val + 1, by omega⟩ := by unfold rotInv; rw [if_neg hk1, dif_pos hrg]
+        have hne1 : j.val + 1 ≠ 1 := by omega
         have hrg2 : 2 ≤ j.val + 1 ∧ j.val + 1 ≤ k + 1 := by omega
-        rw [if_neg hk1, dif_pos hrg]; dsimp only; rw [if_neg hne1, dif_pos hrg2]; dsimp only; omega
-      · have hne1 : j.val ≠ 1 := by omega
+        rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_neg hne1, dif_pos hrg2]; dsimp; omega
+      · have hy : rotInv k j = j := by unfold rotInv; rw [if_neg hk1, dif_neg hrg]
+        have hne1 : j.val ≠ 1 := by omega
         have hrg2 : ¬ (2 ≤ j.val ∧ j.val ≤ k + 1) := by omega
-        rw [if_neg hk1, dif_neg hrg, if_neg hne1, dif_neg hrg2]
+        rw [hy]; ext; unfold rotFwd; rw [if_neg hne1, dif_neg hrg2]
 
 /-- **Rule 6 (Ordering C Stage-0 Prune)**: when `requireW1Out = true` and `B₀` lies inside `D(1, 1/5)`. -/
 theorem of_stage0_w1_prune {k m : ℕ} {hkm : (k + 1) + m = 10}
@@ -577,24 +583,22 @@ theorem of_stage0_extract_to_orderingC {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10
     · have hσ2 : σ₂ i = i := by
         have h1 : i.val ≠ 1 := by omega
         have h2 : ¬ (2 ≤ i.val ∧ i.val ≤ k + 1) := by omega
-        dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+        dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk, rotFwd]
         rw [if_neg h1, dif_neg h2]
       have hσ : σ i = i := by
         rw [Equiv.trans_apply, hσ2]
         dsimp only [σ₁, liftTailPerm, Equiv.coe_fn_mk]
         rw [dif_pos (by omega)]
       rw [hσ]
-      have hk1 : i.val < k + 1 := by omega
-      have hk2 : i.val < k + 1 + 1 := by omega
-      simp only [Fin.val_cast, hi0, hk1, hk2, ↓reduceDIte]
+      simp [hi0]
     · by_cases hi1 : i.val = 1
       · have hσ2 : σ₂ i = ⟨k + 1, by omega⟩ := by
-          dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+          dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk, rotFwd]
           rw [if_pos hi1]
         have hσ : (σ i).val = (k + 1) + t₀.val := by
           rw [Equiv.trans_apply, hσ2]
           dsimp only [σ₁, liftTailPerm, Equiv.coe_fn_mk]
-          rw [dif_neg (by dsimp; omega)]
+          rw [dif_neg (by omega)]
           dsimp only
           have h0 : (⟨k + 1 - (k + 1), by omega⟩ : Fin (m + 1)) = 0 := by ext; simp
           rw [h0]
@@ -608,7 +612,7 @@ theorem of_stage0_extract_to_orderingC {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10
       · by_cases hik : i.val < k + 1 + 1
         · have hrg : 2 ≤ i.val ∧ i.val ≤ k + 1 := by omega
           have hσ2 : σ₂ i = ⟨i.val - 1, by omega⟩ := by
-            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk, rotFwd]
             rw [if_neg hi1, dif_pos hrg]
           have hσ : σ i = ⟨i.val - 1, by omega⟩ := by
             rw [Equiv.trans_apply, hσ2]
@@ -622,7 +626,7 @@ theorem of_stage0_extract_to_orderingC {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10
           congr 1; ext; dsimp; omega
         · have hrg : ¬ (2 ≤ i.val ∧ i.val ≤ k + 1) := by omega
           have hσ2 : σ₂ i = i := by
-            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk]
+            dsimp only [σ₂, rotateToSlot1Perm, Equiv.coe_fn_mk, rotFwd]
             rw [if_neg hi1, dif_neg hrg]
           have hσ : (σ i).val = (k + 1) + (τ ⟨i.val - (k + 1), by omega⟩).val := by
             rw [Equiv.trans_apply, hσ2]
