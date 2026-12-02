@@ -347,7 +347,7 @@ theorem exists_mem_fullQuad {rLo rHi : ℝ} {w : ℂ} (hlo : rLo ≤ ‖w‖) (h
     have hw_eq : w = (-1 : ℂ) * z := by simp [z]
     calc w = (-1 : ℂ) * z := hw_eq
       _ = (-1 : ℂ) * ((‖w‖ : ℂ) * stereoUnit t) := by rw [hz, hz_norm]
-      _ = (‖w‖ : ℂ) * rotQ (fullQuad 2 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]; ring
+      _ = (‖w‖ : ℂ) * rotQ (fullQuad 2 rLo rHi).q * stereoUnit t := by simp [fullQuad, rotQ]
 
 /-- **EXACT UPPER-HALF-ANNULUS COVER BY 2 QUADRANTS** (`q ∈ {0, 1}`):
     Every `w : ℂ` with `rLo ≤ ‖w‖ ≤ rHi` and `0 ≤ w.im` lies in `fullQuad 0` or `fullQuad 1`. -/
