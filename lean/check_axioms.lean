@@ -29,6 +29,7 @@ import DualSmale11
 #print axioms DualSmale11.schurFujiwara_deriv_nonneg
 #print axioms DualSmale11.kvar_schur_fujiwara_sos_exceeds_one
 #print axioms DualSmale11.box_young_cauchy_lower_bound
+#print axioms DualSmale11.box_weighted_young_cauchy_lower_bound
 #print axioms DualSmale11.kvar_schur_fujiwara_sos_box_exceeds_one
 #print axioms DualSmale11.polarDeriv_unitDisk
 #print axioms DualSmale11.schurFujiwara_polarDeriv_nonneg

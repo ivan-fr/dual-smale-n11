@@ -1170,6 +1170,118 @@ theorem box_young_cauchy_lower_bound {K : ℕ} {η ρ2 : ℝ} (hη0 : 0 < η) (h
     mul_le_mul_of_nonneg_left hcs hcoef_nn
   linarith
 
+/-- **SOC-OPTIMAL WEIGHTED YOUNG + CAUCHY-SCHWARZ BOX QUADRATIC LOWER BOUND**:
+    For ANY positive per-variable weights `β : Fin (K + 1) → ℝ` with `η := ∑ idx, β idx < 1`
+    and `θ := 1 - η`, eliminates the uniform `(K + 1)` factor and matches the Clarabel
+    `SecondOrderConeT(3)` SOC-optimal box perturbation bound in `rust/src/schur_sos.rs` 1-to-1:
+      `θ ‖x‖² - ∑ p, (θ / β p) d_p² ‖D_p‖² - (θ / β_last) ρ₂² ≤ ‖x + ∑ δ_p D_p + r₂‖²`. -/
+theorem box_weighted_young_cauchy_lower_bound {K : ℕ}
+    (β : Fin (K + 1) → ℝ) (hβ : ∀ idx : Fin (K + 1), 0 < β idx)
+    (hβ_sum : ∑ idx : Fin (K + 1), β idx < 1)
+    (x : ℂ) (D δ : Fin K → ℂ) (d : Fin K → ℝ) (hδ : ∀ p : Fin K, ‖δ p‖ ≤ d p)
+    (r2 : ℂ) (ρ2 : ℝ) (hr2 : ‖r2‖ ≤ ρ2) :
+    let θ : ℝ := 1 - ∑ idx : Fin (K + 1), β idx
+    θ * ‖x‖ ^ 2 - (∑ p : Fin K, (θ / β p.castSucc) * d p ^ 2 * ‖D p‖ ^ 2) -
+        (θ / β (Fin.last K)) * ρ2 ^ 2 ≤
+      ‖x + (∑ p : Fin K, δ p * D p) + r2‖ ^ 2 := by
+  set η : ℝ := ∑ idx : Fin (K + 1), β idx
+  set θ : ℝ := 1 - η
+  have hη0 : 0 < η := Finset.sum_pos (fun idx _ => hβ idx) ⟨0, Finset.mem_univ 0⟩
+  have hθ0 : 0 < θ := by dsimp only [θ]; linarith
+  set y : ℂ := (∑ p : Fin K, δ p * D p) + r2
+  have hxy : x + (∑ p : Fin K, δ p * D p) + r2 = x + y := by dsimp only [y]; ring
+  rw [hxy]
+  -- 1. Zero-sqrt Young identity: `θ ‖x‖² - (θ / η) ‖y‖² ≤ ‖x + y‖²`
+  have hyoung : θ * ‖x‖ ^ 2 - (θ / η) * ‖y‖ ^ 2 ≤ ‖x + y‖ ^ 2 := by
+    have hid : η * ‖x + y‖ ^ 2 - η * θ * ‖x‖ ^ 2 + θ * ‖y‖ ^ 2 =
+        ‖(η : ℂ) * x + y‖ ^ 2 := by
+      dsimp only [θ]
+      rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
+        ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq]
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
+        Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+      ring
+    have hnn : 0 ≤ η * ‖x + y‖ ^ 2 - η * θ * ‖x‖ ^ 2 + θ * ‖y‖ ^ 2 := by
+      rw [hid]; exact sq_nonneg _
+    have hmul : η * (θ * ‖x‖ ^ 2 - (θ / η) * ‖y‖ ^ 2) ≤ η * ‖x + y‖ ^ 2 := by
+      have hsimp : η * (θ / η) = θ := mul_div_cancel₀ θ (ne_of_gt hη0)
+      nlinarith
+    exact le_of_mul_le_mul_left hmul hη0
+  -- 2. Weighted Cauchy-Schwarz: `(∑ g_idx)² ≤ η * ∑ (g_idx² / β_idx)`
+  let g : Fin (K + 1) → ℝ := fun idx =>
+    if h : idx.val < K then ‖δ ⟨idx.val, h⟩ * D ⟨idx.val, h⟩‖ else ‖r2‖
+  have hy_norm : ‖y‖ ≤ ∑ idx : Fin (K + 1), g idx := by
+    rw [Fin.sum_univ_castSucc]
+    have hcast_sum : (∑ p : Fin K, g p.castSucc) = ∑ p : Fin K, ‖δ p * D p‖ := by
+      apply Finset.sum_congr rfl; intro p _; dsimp only [g]; simp [p.isLt]
+    have hlast : g (Fin.last K) = ‖r2‖ := by dsimp only [g]; simp
+    rw [hcast_sum, hlast]
+    calc ‖(∑ p : Fin K, δ p * D p) + r2‖
+        ≤ ‖∑ p : Fin K, δ p * D p‖ + ‖r2‖ := norm_add_le _ _
+      _ ≤ (∑ p : Fin K, ‖δ p * D p‖) + ‖r2‖ := add_le_add (norm_sum_le _ _) le_rfl
+  have hwcs : (∑ idx : Fin (K + 1), g idx) ^ 2 ≤
+      η * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx := by
+    have hdiff_nn : 0 ≤ ∑ i : Fin (K + 1), ∑ j : Fin (K + 1),
+        β i * β j * (g i / β i - g j / β j) ^ 2 :=
+      Finset.sum_nonneg (fun i _ => Finset.sum_nonneg (fun j _ =>
+        mul_nonneg (mul_nonneg (le_of_lt (hβ i)) (le_of_lt (hβ j))) (sq_nonneg _)))
+    have hterm : ∀ i j : Fin (K + 1),
+        β i * β j * (g i / β i - g j / β j) ^ 2 =
+          β j * ((g i) ^ 2 / β i) - 2 * g i * g j + β i * ((g j) ^ 2 / β j) := by
+      intro i j
+      have hbi : β i ≠ 0 := ne_of_gt (hβ i)
+      have hbj : β j ≠ 0 := ne_of_gt (hβ j)
+      field_simp [hbi, hbj]
+      ring
+    have hid : (∑ i : Fin (K + 1), ∑ j : Fin (K + 1), β i * β j * (g i / β i - g j / β j) ^ 2) =
+        2 * (η * (∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) - (∑ idx : Fin (K + 1), g idx) ^ 2) := by
+      simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+        ← Finset.sum_mul, ← Finset.mul_sum]
+      change η * (∑ i : Fin (K + 1), (g i) ^ 2 / β i) -
+          (∑ i : Fin (K + 1), 2 * g i) * (∑ j : Fin (K + 1), g j) +
+          η * (∑ j : Fin (K + 1), (g j) ^ 2 / β j) = _
+      rw [← Finset.mul_sum]
+      ring
+    linarith
+  have hy_sq : ‖y‖ ^ 2 ≤ η * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx := by
+    have hgnn : 0 ≤ ∑ idx : Fin (K + 1), g idx := by
+      apply Finset.sum_nonneg; intro idx _; dsimp only [g]; split_ifs <;> exact norm_nonneg _
+    have h1 : ‖y‖ ^ 2 ≤ (∑ idx : Fin (K + 1), g idx) ^ 2 := by nlinarith [hy_norm, norm_nonneg y]
+    exact le_trans h1 hwcs
+  have hsum_le :
+      (∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) ≤
+        (∑ p : Fin K, d p ^ 2 * ‖D p‖ ^ 2 / β p.castSucc) + ρ2 ^ 2 / β (Fin.last K) := by
+    rw [Fin.sum_univ_castSucc]
+    apply add_le_add
+    · apply Finset.sum_le_sum; intro p _
+      have hgp : (g p.castSucc) ^ 2 = ‖δ p‖ ^ 2 * ‖D p‖ ^ 2 := by
+        dsimp only [g]; simp only [Fin.val_castSucc, p.isLt, ↓reduceDIte, norm_mul, mul_pow]
+      rw [hgp]
+      have hdp : ‖δ p‖ ^ 2 ≤ d p ^ 2 := by nlinarith [hδ p, norm_nonneg (δ p)]
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hdp (sq_nonneg _))
+        (le_of_lt (hβ p.castSucc))
+    · have hgl : (g (Fin.last K)) ^ 2 = ‖r2‖ ^ 2 := by dsimp only [g]; simp
+      rw [hgl]
+      exact div_le_div_of_nonneg_right (by nlinarith [hr2, norm_nonneg r2]) (le_of_lt (hβ (Fin.last K)))
+  have hpen : (θ / η) * ‖y‖ ^ 2 ≤
+      (∑ p : Fin K, (θ / β p.castSucc) * d p ^ 2 * ‖D p‖ ^ 2) + (θ / β (Fin.last K)) * ρ2 ^ 2 := by
+    have h1 : (θ / η) * ‖y‖ ^ 2 ≤ (θ / η) * (η * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) :=
+      mul_le_mul_of_nonneg_left hy_sq (div_nonneg (le_of_lt hθ0) (le_of_lt hη0))
+    have h2 : (θ / η) * (η * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) =
+        θ * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx := by
+      field_simp [ne_of_gt hη0]
+    have h3 : θ * (∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) ≤
+        θ * ((∑ p : Fin K, d p ^ 2 * ‖D p‖ ^ 2 / β p.castSucc) + ρ2 ^ 2 / β (Fin.last K)) :=
+      mul_le_mul_of_nonneg_left hsum_le (le_of_lt hθ0)
+    have h4 : θ * ((∑ p : Fin K, d p ^ 2 * ‖D p‖ ^ 2 / β p.castSucc) + ρ2 ^ 2 / β (Fin.last K)) =
+        (∑ p : Fin K, (θ / β p.castSucc) * d p ^ 2 * ‖D p‖ ^ 2) + (θ / β (Fin.last K)) * ρ2 ^ 2 := by
+      rw [mul_add, Finset.mul_sum]
+      congr 1
+      · apply Finset.sum_congr rfl; intro p _; ring
+      · ring
+    linarith
+  linarith
+
 /-- **BOX-WIDE SCHUR-COHN-FUJIWARA + GAUSS-LUCAS SOS CLOSURE THEOREM**:
     Closes an ENTIRE parameter box of `u : Fin k → ℂ` using ONE single center SDP/Cholesky
     certificate `M_box(a)` such that `M_box(a) ≤ ∑ i, lam i * ‖B_i(u) · a‖²` for every `u` in the box! -/
