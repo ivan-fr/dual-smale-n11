@@ -1423,7 +1423,8 @@ theorem polarDeriv_unitDisk {m : ℕ} (hm : 1 ≤ m) {ζ : ℂ} (hζ : 1 ≤ ‖
     have hcoeff_m : P.coeff m = c := by
       rw [← hfac, Polynomial.coeff_C_mul, ← hcard, coeff_prod_X_sub_C_card, mul_one]
     have hcoeff_m1 : P.coeff (m - 1) = -(c * P.roots.sum) := by
-      rw [← hfac, Polynomial.coeff_C_mul, ← hcard, coeff_prod_X_sub_C_sub_one P.roots (by omega)]
+      conv_lhs => rw [← hfac]
+      rw [Polynomial.coeff_C_mul, ← hcard, coeff_prod_X_sub_C_sub_one P.roots (by omega)]
       ring
     have htop_ne : (polarDeriv m ζ P).coeff (m - 1) ≠ 0 := by
       rw [polarDeriv_coeff]
@@ -1443,7 +1444,7 @@ theorem polarDeriv_unitDisk {m : ℕ} (hm : 1 ≤ m) {ζ : ℂ} (hζ : 1 ≤ ‖
       intro k hk
       rw [polarDeriv_coeff]
       by_cases hkm : k = m
-      · subst hkm
+      · rw [hkm]
         have hgt : P.coeff (m + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
         rw [sub_self, zero_mul, hgt, mul_zero, mul_zero, add_zero]
       · have hk1 : P.coeff k = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
@@ -1522,7 +1523,8 @@ lemma polarDerivIterCoeff_eq_coeff (m : ℕ) (ζ : ℂ) (P : ℂ[X]) (a : Fin (m
   induction d with
   | zero =>
     intro _ r
-    simpa [polarDerivIterCoeff, polarDerivIter] using ha ⟨r.val, by omega⟩
+    simp only [polarDerivIterCoeff, polarDerivIter, Nat.sub_zero]
+    exact ha ⟨r.val, by omega⟩
   | succ d ih =>
     intro hd r
     simp only [polarDerivIterCoeff, polarDerivIter, polarDerivStepCoeff]
@@ -1531,7 +1533,9 @@ lemma polarDerivIterCoeff_eq_coeff (m : ℕ) (ζ : ℂ) (P : ℂ[X]) (a : Fin (m
     have h2 := ih (by omega) ⟨r.val + 1, by omega⟩
     have idx1 : m - d - r.val = m - (d + 1) - r.val + 1 := by omega
     have idx2 : m - d - (r.val + 1) = m - (d + 1) - r.val := by omega
-    rw [h1, h2, idx1, idx2]
+    have hcoeff1 : (polarDerivIter m d ζ P).coeff (m - d - r.val) =
+        (polarDerivIter m d ζ P).coeff (m - (d + 1) - r.val + 1) := congrArg _ idx1
+    rw [h1, h2, hcoeff1, idx2]
     have hcast1 : ((m - d : ℕ) : ℂ) - ((m - (d + 1) - r.val : ℕ) : ℂ) = ((r.val + 1 : ℕ) : ℂ) := by
       have hnat : m - d = (m - (d + 1) - r.val) + (r.val + 1) := by omega
       have hc : ((m - d : ℕ) : ℂ) = ((m - (d + 1) - r.val : ℕ) : ℂ) + ((r.val + 1 : ℕ) : ℂ) := by
@@ -1553,7 +1557,11 @@ lemma polarDerivIter_unitDisk {m : ℕ} {ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) {P : �
   intro d
   induction d with
   | zero =>
-    intro _; right; simpa [polarDerivIter] using ⟨hP, hdeg, hroots⟩
+    intro _
+    right
+    dsimp only [polarDerivIter]
+    rw [Nat.sub_zero]
+    exact ⟨hP, hdeg, hroots⟩
   | succ d ih =>
     intro hd
     simp only [polarDerivIter]
@@ -1578,7 +1586,7 @@ theorem schurFujiwara_polarDeriv_nonneg {m d : ℕ} (hd : d < m) {R : ℝ} (hR :
     dsimp only [P]
     rw [Polynomial.natDegree_prod_of_monic (Finset.univ : Finset (Fin m))
       (fun t => X - C (rvec t)) (fun t _ => Polynomial.monic_X_sub_C (rvec t))]
-    simp [Polynomial.natDegree_X_sub_C]
+    simp
   have hP_roots : ∀ a ∈ P.roots, ‖a‖ ≤ 1 := by
     intro a ha
     have heval : P.eval a = 0 := (Polynomial.mem_roots hP_ne).mp ha
