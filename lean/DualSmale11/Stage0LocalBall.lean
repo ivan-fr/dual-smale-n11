@@ -434,8 +434,9 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
       have hA_norm : ‖A‖ = ‖1 + d j‖ * ‖C‖ := norm_mul _ _
       have hQ_lb : ‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ ≤
           ‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 := by
-        rw [hQ_eq, hsq_exp, hA_norm]
-        nlinarith only [hcross, hA_norm, sq_nonneg ‖Δ‖]
+        rw [hA_norm] at hcross
+        rw [hQ_eq, hsq_exp, hA_norm, mul_pow]
+        linarith only [hcross, sq_nonneg ‖Δ‖]
       have hw2_nn : 0 ≤ ‖1 + d j‖ ^ 2 := sq_nonneg _
       have hmul := mul_le_mul_of_nonneg_left
         (show ‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ - 1 ≤
