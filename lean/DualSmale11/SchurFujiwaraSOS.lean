@@ -69,6 +69,7 @@ lemma re_div_sub_pos {w ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) (hw : 1 < ‖w‖) :
       nlinarith [hcs, norm_nonneg w, norm_nonneg ζ]
     have hstrict : ‖w‖ * ‖ζ‖ < ‖w‖ ^ 2 := by
       nlinarith [norm_nonneg w, norm_nonneg ζ]
+    rw [hw_sq] at hexp
     linarith
   nlinarith
 
@@ -90,7 +91,7 @@ lemma eval_derivative_factored (w c : ℂ) (roots : Multiset ℂ)
     have hQeval : Q.eval w = c * (s.map (fun b => w - b)).prod := by
       simp [Q, eval_mul, eval_C, Polynomial.eval_multiset_prod, Multiset.map_map]
     rw [hPQ, derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, one_mul,
-      eval_add, eval_mul, eval_sub, eval_X, eval_C, hQeval, h_ih,
+      eval_add, hQeval, eval_mul, eval_sub, eval_X, eval_C, h_ih,
       Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons]
     have hcancel : (w - a) * (w - a)⁻¹ = 1 := mul_inv_cancel₀ ha_ne
     calc
@@ -144,11 +145,13 @@ theorem gauss_lucas_unitDisk {P : ℂ[X]} (hdeg : 1 ≤ P.natDegree)
   have hsum_zero : (P.roots.map (fun a => (w - a)⁻¹)).sum = 0 :=
     (mul_eq_zero.mp hzero).resolve_left (mul_ne_zero hlc hprod_ne)
   have hw_sum : (P.roots.map (fun a => w / (w - a))).sum = 0 := by
-    have hmap : P.roots.map (fun a => w / (w - a)) =
-        (P.roots.map (fun a => (w - a)⁻¹)).map (fun t => w * t) := by
-      rw [Multiset.map_map]
-      congr 1; ext a; simp [div_eq_mul_inv]
-    rw [hmap, Multiset.sum_map_mul_left, hsum_zero, mul_zero]
+    have hmul : ∀ s : Multiset ℂ, (s.map (fun a => w / (w - a))).sum =
+        w * (s.map (fun a => (w - a)⁻¹)).sum := by
+      intro s
+      induction s using Multiset.induction_on with
+      | empty => simp
+      | cons x t iht => simp [div_eq_mul_inv, iht, mul_add]
+    rw [hmul, hsum_zero, mul_zero]
   have hre_zero : (P.roots.map (fun a => (w / (w - a)).re)).sum = 0 := by
     have hre_sum : ∀ s : Multiset ℂ, (s.map Complex.re).sum = s.sum.re := by
       intro s
@@ -179,7 +182,9 @@ lemma natDegree_derivative_complex {Q : ℂ[X]} (hdeg : 1 ≤ Q.natDegree) :
     rw [Polynomial.coeff_derivative]
     have hsub : Q.natDegree - 1 + 1 = Q.natDegree := by omega
     rw [hsub]
-    have hnat_ne : ((Q.natDegree : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hnat_ne : ((Q.natDegree - 1 : ℕ) : ℂ) + 1 ≠ 0 := by
+      have hne : ((Q.natDegree - 1 + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      simpa using hne
     exact mul_ne_zero hlc hnat_ne
   have hd_ne : derivative Q ≠ 0 := by
     intro h0; rw [h0, Polynomial.coeff_zero] at hcoeff_ne; exact hcoeff_ne rfl
@@ -234,6 +239,14 @@ lemma coeff_mul_eq_sum_range (f g : ℂ[X]) (n : ℕ) :
     exact ⟨x.2, Finset.mem_range.mpr (by omega), Prod.ext (by omega) rfl⟩
   · intro p _; rfl
 
+/-- Helper: coefficient of a finite sum of polynomials. -/
+private lemma coeff_finset_sum_eq {ι : Type*} (s : Finset ι) (f : ι → ℂ[X]) (k : ℕ) :
+    (∑ i ∈ s, f i).coeff k = ∑ i ∈ s, (f i).coeff k := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Polynomial.coeff_add, ih]
+
 /-- Descending-coefficient polynomial `∑_{r=0}^M P.coeff (M - r) * X^r` (formal degree `M`). -/
 noncomputable def descPoly (M : ℕ) (P : ℂ[X]) : ℂ[X] :=
   ∑ r ∈ Finset.range (M + 1), C (P.coeff (M - r)) * X ^ r
@@ -245,7 +258,7 @@ noncomputable def conjPoly (M : ℕ) (P : ℂ[X]) : ℂ[X] :=
 lemma coeff_descPoly (M : ℕ) (P : ℂ[X]) (r : ℕ) :
     (descPoly M P).coeff r = if r ≤ M then P.coeff (M - r) else 0 := by
   unfold descPoly
-  rw [Polynomial.finset_sum_coeff]
+  rw [coeff_finset_sum_eq]
   simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases hr : r ≤ M
   · rw [if_pos hr, Finset.sum_eq_single r]
@@ -261,7 +274,7 @@ lemma coeff_descPoly (M : ℕ) (P : ℂ[X]) (r : ℕ) :
 lemma coeff_conjPoly (M : ℕ) (P : ℂ[X]) (r : ℕ) :
     (conjPoly M P).coeff r = if r ≤ M then starRingEnd ℂ (P.coeff r) else 0 := by
   unfold conjPoly
-  rw [Polynomial.finset_sum_coeff]
+  rw [coeff_finset_sum_eq]
   simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases hr : r ≤ M
   · rw [if_pos hr, Finset.sum_eq_single r]
@@ -285,7 +298,7 @@ noncomputable def vecPoly {M : ℕ} (v : Fin M → ℂ) : ℂ[X] :=
 lemma coeff_vecPoly {M : ℕ} (v : Fin M → ℂ) (k : ℕ) :
     (vecPoly v).coeff k = if h : k < M then v ⟨k, h⟩ else 0 := by
   unfold vecPoly
-  rw [Polynomial.finset_sum_coeff]
+  rw [coeff_finset_sum_eq]
   simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases hk : k < M
   · rw [dif_pos hk, Finset.sum_eq_single (⟨k, hk⟩ : Fin M)]
@@ -318,13 +331,20 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
   rw [Finset.sum_sub_distrib, ← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
   congr 1
   · apply Finset.sum_congr rfl; intro i _
-    rw [Complex.normSq_eq_norm_sq]
-    congr 1
-    rw [coeff_mul_eq_sum_range]
+    rw [Complex.normSq_eq_norm_sq, coeff_mul_eq_sum_range]
     have hsum_fin :
         (∑ p : Fin M, if h : p.val ≤ i.val then b ⟨i.val - p.val, by omega⟩ * v p else 0) =
         ∑ p ∈ Finset.range (i.val + 1), (descPoly M P).coeff (i.val - p) * (vecPoly v).coeff p := by
-      rw [← Finset.sum_filter]
+      have hsub_eq :
+          (∑ p : Fin M, if h : p.val ≤ i.val then b ⟨i.val - p.val, by omega⟩ * v p else 0) =
+          ∑ p ∈ Finset.univ.filter (fun p : Fin M => p.val ≤ i.val),
+            if h : p.val ≤ i.val then b ⟨i.val - p.val, by omega⟩ * v p else 0 := by
+        symm
+        apply Finset.sum_subset (Finset.filter_subset _ _)
+        intro p _ hnot
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hnot
+        rw [dif_neg hnot]
+      rw [hsub_eq]
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
       · intro p hp; rw [Finset.mem_range] at hp; simp; omega
@@ -336,18 +356,26 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
         rw [Finset.mem_range] at hp
         have hle : i.val - p ≤ M := by omega
         have hlt : p < M := by omega
-        rw [coeff_descPoly, if_pos hle, coeff_vecPoly, dif_pos hlt]
+        have hpi : p ≤ i.val := by omega
+        rw [dif_pos hpi, coeff_descPoly, if_pos hle, coeff_vecPoly, dif_pos hlt]
         have hbm : b ⟨i.val - p, by omega⟩ = P.coeff (M - (i.val - p)) := hb ⟨i.val - p, by omega⟩
         rw [hbm]
-    exact hsum_fin
+    exact congrArg (fun x : ℂ => ‖x‖ ^ 2) hsum_fin
   · apply Finset.sum_congr rfl; intro i _
-    rw [Complex.normSq_eq_norm_sq]
-    congr 1
-    rw [coeff_mul_eq_sum_range]
+    rw [Complex.normSq_eq_norm_sq, coeff_mul_eq_sum_range]
     have hsum_fin :
         (∑ p : Fin M, if h : p.val ≤ i.val then starRingEnd ℂ (b ⟨M - i.val + p.val, by omega⟩) * v p else 0) =
         ∑ p ∈ Finset.range (i.val + 1), (conjPoly M P).coeff (i.val - p) * (vecPoly v).coeff p := by
-      rw [← Finset.sum_filter]
+      have hsub_eq :
+          (∑ p : Fin M, if h : p.val ≤ i.val then starRingEnd ℂ (b ⟨M - i.val + p.val, by omega⟩) * v p else 0) =
+          ∑ p ∈ Finset.univ.filter (fun p : Fin M => p.val ≤ i.val),
+            if h : p.val ≤ i.val then starRingEnd ℂ (b ⟨M - i.val + p.val, by omega⟩) * v p else 0 := by
+        symm
+        apply Finset.sum_subset (Finset.filter_subset _ _)
+        intro p _ hnot
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hnot
+        rw [dif_neg hnot]
+      rw [hsub_eq]
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
       · intro p hp; rw [Finset.mem_range] at hp; simp; omega
@@ -359,12 +387,13 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
         rw [Finset.mem_range] at hp
         have hle : i.val - p ≤ M := by omega
         have hlt : p < M := by omega
-        rw [coeff_conjPoly, if_pos hle, coeff_vecPoly, dif_pos hlt]
+        have hpi : p ≤ i.val := by omega
+        rw [dif_pos hpi, coeff_conjPoly, if_pos hle, coeff_vecPoly, dif_pos hlt]
         have hbm : b ⟨M - i.val + p, by omega⟩ = P.coeff (M - (M - i.val + p)) :=
           hb ⟨M - i.val + p, by omega⟩
         have hsub : M - (M - i.val + p) = i.val - p := by omega
         rw [hbm, hsub]
-    exact hsum_fin
+    exact congrArg (fun x : ℂ => ‖x‖ ^ 2) hsum_fin
 
 /-- Helper: `Complex.normSq (x + y)` expanded via `(x * conj y).re`. -/
 private lemma normSq_add_eq (x y : ℂ) :
@@ -529,7 +558,8 @@ lemma truncNormSq_const_add_X_mul (M : ℕ) (Q : ℂ[X]) (c : ℂ) (W : ℂ[X]) 
     have hX : (∑ i ∈ Finset.range (M + 1),
           ((A * C c).coeff i * starRingEnd ℂ ((A * (X * W)).coeff i)).re) =
         (∑ k ∈ Finset.range M, ((A.coeff (k + 1) * c) * starRingEnd ℂ ((A * W).coeff k))).re := by
-      rw [Finset.sum_range_succ', hzero, map_zero, mul_zero, Complex.zero_re, add_zero]
+      rw [Finset.sum_range_succ', hzero]
+      simp only [map_zero, mul_zero, Complex.zero_re, add_zero]
       rw [Complex.re_sum]
       apply Finset.sum_congr rfl; intro k _
       rw [hshift k, Polynomial.coeff_mul_C]
@@ -707,11 +737,13 @@ theorem schurFujiwaraPolyForm_mul_X_sub_C {M : ℕ} {Q : ℂ[X]}
 lemma schurFujiwaraPolyForm_C_mul (M : ℕ) (c : ℂ) (P : ℂ[X]) (v : Fin M → ℂ) :
     schurFujiwaraPolyForm M (C c * P) v = Complex.normSq c * schurFujiwaraPolyForm M P v := by
   have hd : descPoly M (C c * P) = C c * descPoly M P := by
-    ext r; rw [coeff_descPoly, Polynomial.coeff_C_mul, coeff_descPoly]
-    by_cases hr : r ≤ M <;> simp [hr, Polynomial.coeff_C_mul]
+    ext r
+    simp only [coeff_descPoly, Polynomial.coeff_C_mul]
+    split_ifs <;> ring
   have hc : conjPoly M (C c * P) = C (starRingEnd ℂ c) * conjPoly M P := by
-    ext r; rw [coeff_conjPoly, Polynomial.coeff_C_mul, coeff_conjPoly]
-    by_cases hr : r ≤ M <;> simp [hr, Polynomial.coeff_C_mul, map_mul]
+    ext r
+    simp only [coeff_conjPoly, Polynomial.coeff_C_mul]
+    split_ifs <;> simp [map_mul]
   have htr : ∀ (a : ℂ) (F : ℂ[X]),
       truncNormSq M (C a * F) = Complex.normSq a * truncNormSq M F := by
     intro a F
@@ -816,18 +848,17 @@ lemma prod_X_sub_C_coeff_eq_elemSym :
     set Q : ℂ[X] := ∏ t : Fin m, (X - C (ζ t.castSucc))
     have hQ_gt : ∀ k : ℕ, m < k → Q.coeff k = 0 := by
       have hdeg : Q.natDegree ≤ m := by
-        have h1 : Q.natDegree ≤ ∑ _ : Fin m, (X - C (ζ (0 : Fin (m + 1)))).natDegree := by
-          calc Q.natDegree
-              ≤ ∑ t : Fin m, (X - C (ζ t.castSucc)).natDegree := Polynomial.natDegree_prod_le _ _
-            _ = ∑ _ : Fin m, (X - C (ζ (0 : Fin (m + 1)))).natDegree := by
-                apply Finset.sum_congr rfl; intro t _; simp [Polynomial.natDegree_X_sub_C]
-        simpa [Polynomial.natDegree_X_sub_C] using h1
+        calc Q.natDegree
+            ≤ ∑ t : Fin m, (X - C (ζ t.castSucc)).natDegree := Polynomial.natDegree_prod_le _ _
+          _ = ∑ _ : Fin m, 1 := by
+              apply Finset.sum_congr rfl; intro t _; exact Polynomial.natDegree_X_sub_C _
+          _ = m := by simp
       intro k hk
       exact Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hdeg hk)
     rw [mul_sub, Polynomial.coeff_sub, Polynomial.coeff_mul_C]
     rcases r with _ | r
     · simp only [Nat.sub_zero, pow_zero, one_mul, elemSym_zero_right, Polynomial.coeff_mul_X]
-      rw [hQ_gt (m + 1) (by omega), mul_zero, sub_zero]
+      rw [hQ_gt (m + 1) (by omega), zero_mul, sub_zero]
       have h0 := ih (fun t => ζ t.castSucc) 0 (Nat.zero_le m)
       simpa [elemSym_zero_right] using h0
     · by_cases hrm : r + 1 ≤ m
@@ -841,7 +872,7 @@ lemma prod_X_sub_C_coeff_eq_elemSym :
             ζ (Fin.last m) * elemSym m (fun t => ζ t.castSucc) r)
         ring
       · have hreq : r = m := by omega
-        subst hreq
+        rw [hreq]
         simp only [Nat.sub_self, Polynomial.coeff_mul_X_zero, zero_sub]
         have hm := ih (fun t => ζ t.castSucc) m le_rfl
         rw [Nat.sub_self] at hm
@@ -884,9 +915,9 @@ lemma coeff_iterate_derivative_mul_factorial (P : ℂ[X]) :
     have hcast : ((j + 1 : ℕ) : ℂ) * ((Nat.choose (j + (d + 1)) d * Nat.factorial d : ℕ) : ℂ) =
         ((Nat.choose (j + (d + 1)) (d + 1) * Nat.factorial (d + 1) : ℕ) : ℂ) := by
       exact_mod_cast hnat
-    rw [mul_comm (P.coeff _), ← mul_assoc, mul_comm ((j + 1 : ℕ) : ℂ)]
-    calc ((Nat.choose (j + (d + 1)) d * Nat.factorial d : ℕ) : ℂ) * ((j + 1 : ℕ) : ℂ) * P.coeff (j + (d + 1))
-        = (((j + 1 : ℕ) : ℂ) * ((Nat.choose (j + (d + 1)) d * Nat.factorial d : ℕ) : ℂ)) * P.coeff (j + (d + 1)) := by ring
+    calc ((Nat.choose (j + (d + 1)) d * Nat.factorial d : ℕ) : ℂ) * P.coeff (j + (d + 1)) * ((j : ℂ) + 1)
+        = (((j + 1 : ℕ) : ℂ) * ((Nat.choose (j + (d + 1)) d * Nat.factorial d : ℕ) : ℂ)) * P.coeff (j + (d + 1)) := by
+          push_cast; ring
       _ = ((Nat.choose (j + (d + 1)) (d + 1) * Nat.factorial (d + 1) : ℕ) : ℂ) * P.coeff (j + (d + 1)) := by rw [hcast]
 
 /-- Monic root-polynomial descending coefficient vector `a_r = (-1)^r * e_r(z) / R^r`. -/
@@ -911,9 +942,10 @@ theorem schurFujiwara_deriv_nonneg {m d : ℕ} (hd : d < m) {R : ℝ} (hR : 0 < 
   have hP_monic : P.Monic := Polynomial.monic_prod_of_monic _ _ (fun t _ => Polynomial.monic_X_sub_C (ζ t))
   have hP_ne : P ≠ 0 := hP_monic.ne_zero
   have hP_deg : P.natDegree = m := by
-    have h := Polynomial.natDegree_prod_of_monic (Finset.univ : Finset (Fin m))
-      (fun t => X - C (ζ t)) (fun t _ => Polynomial.monic_X_sub_C (ζ t))
-    simpa [Polynomial.natDegree_X_sub_C] using h
+    dsimp only [P]
+    rw [Polynomial.natDegree_prod_of_monic (Finset.univ : Finset (Fin m))
+      (fun t => X - C (ζ t)) (fun t _ => Polynomial.monic_X_sub_C (ζ t))]
+    simp [Polynomial.natDegree_X_sub_C]
   have hP_roots : ∀ a ∈ P.roots, ‖a‖ ≤ 1 := by
     intro a ha
     have heval : P.eval a = 0 := (Polynomial.mem_roots hP_ne).mp ha
@@ -1086,11 +1118,27 @@ theorem box_young_cauchy_lower_bound {K : ℕ} {η ρ2 : ℝ} (hη0 : 0 < η) (h
       rw [hcast_sum, hlast]
       calc ‖(∑ p : Fin K, δ p * D p) + r2‖
           ≤ ‖∑ p : Fin K, δ p * D p‖ + ‖r2‖ := norm_add_le _ _
-        _ ≤ (∑ p : Fin K, ‖δ p * D p‖) + ‖r2‖ := add_le_add_right (norm_sum_le _ _) _
+        _ ≤ (∑ p : Fin K, ‖δ p * D p‖) + ‖r2‖ := add_le_add (norm_sum_le _ _) le_rfl
     have hsq_sum : (∑ idx : Fin (K + 1), g idx) ^ 2 ≤
         ((K : ℝ) + 1) * ∑ idx : Fin (K + 1), (g idx) ^ 2 := by
-      have h := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin (K + 1)))) (f := g)
-      simpa [Finset.card_univ, Fintype.card_fin] using h
+      have hdiff_nn : 0 ≤ ∑ i : Fin (K + 1), ∑ j : Fin (K + 1), (g i - g j) ^ 2 :=
+        Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ => sq_nonneg _))
+      have hid : (∑ i : Fin (K + 1), ∑ j : Fin (K + 1), (g i - g j) ^ 2) =
+          2 * (((K : ℝ) + 1) * (∑ i : Fin (K + 1), (g i) ^ 2) - (∑ i : Fin (K + 1), g i) ^ 2) := by
+        have h1 : ∀ i : Fin (K + 1),
+            (∑ j : Fin (K + 1), (g i - g j) ^ 2) =
+            ((K : ℝ) + 1) * (g i) ^ 2 - 2 * g i * (∑ j : Fin (K + 1), g j) +
+              ∑ j : Fin (K + 1), (g j) ^ 2 := by
+          intro i
+          have hexp : ∀ j : Fin (K + 1), (g i - g j) ^ 2 = (g i) ^ 2 - 2 * g i * g j + (g j) ^ 2 := by
+            intro j; ring
+          simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+            Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
+          push_cast; ring
+        simp_rw [h1, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
+        push_cast; ring
+      linarith
     have hsum_sq_le : (∑ idx : Fin (K + 1), (g idx) ^ 2) ≤
         (∑ p : Fin K, d p ^ 2 * ‖D p‖ ^ 2) + ρ2 ^ 2 := by
       rw [Fin.sum_univ_castSucc]
