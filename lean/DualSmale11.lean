@@ -5,3 +5,5 @@ import DualSmale11.GraceWalshSzego
 import DualSmale11.SchurCohn
 import DualSmale11.KVarGWS
 import DualSmale11.SchurFujiwaraSOS
+import DualSmale11.PolarBox
+import DualSmale11.ProofTree

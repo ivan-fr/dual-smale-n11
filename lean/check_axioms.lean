@@ -33,3 +33,14 @@ import DualSmale11
 #print axioms DualSmale11.polarDeriv_unitDisk
 #print axioms DualSmale11.schurFujiwara_polarDeriv_nonneg
 #print axioms DualSmale11.kvar_polar_schur_sos_box_exceeds_one
+#print axioms DualSmale11.PolarBox.mem_norm_sub_center_le
+#print axioms DualSmale11.PolarBox.mem_dist_to_one_bounds
+#print axioms DualSmale11.PolarBox.exists_mem_fullQuad
+#print axioms DualSmale11.PolarBox.exists_mem_upperHalfQuad
+#print axioms DualSmale11.PolarBox.grid_cover
+#print axioms DualSmale11.radial_cut_or_drop_desc
+#print axioms DualSmale11.BoxNodeClosed.of_rcut_drop
+#print axioms DualSmale11.BoxNodeClosed.of_gws_combo
+#print axioms DualSmale11.BoxNodeClosed.of_polar_schur_sos
+#print axioms DualSmale11.dual_smale_11_of_orderingC_polarCover
+#print axioms DualSmale11.dual_smale_11_of_orderingB_polarCover
