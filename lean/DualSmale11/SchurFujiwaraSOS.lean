@@ -66,7 +66,9 @@ lemma re_div_sub_pos {w ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) (hw : 1 < ‖w‖) :
       rw [hw_sq, hζ_sq] at hid
       nlinarith [sq_nonneg (w.re * ζ.im - w.im * ζ.re)]
     have hdot_le : w.re * ζ.re + w.im * ζ.im ≤ ‖w‖ * ‖ζ‖ := by
-      nlinarith [hcs, norm_nonneg w, norm_nonneg ζ]
+      have hcs' : (w.re * ζ.re + w.im * ζ.im) ^ 2 ≤ (‖w‖ * ‖ζ‖) ^ 2 := by
+        rw [mul_pow]; exact hcs
+      nlinarith [hcs', mul_nonneg (norm_nonneg w) (norm_nonneg ζ)]
     have hstrict : ‖w‖ * ‖ζ‖ < ‖w‖ ^ 2 := by
       nlinarith [norm_nonneg w, norm_nonneg ζ]
     rw [hw_sq] at hexp
@@ -150,7 +152,9 @@ theorem gauss_lucas_unitDisk {P : ℂ[X]} (hdeg : 1 ≤ P.natDegree)
       intro s
       induction s using Multiset.induction_on with
       | empty => simp
-      | cons x t iht => simp [div_eq_mul_inv, iht, mul_add]
+      | cons x t iht =>
+        rw [Multiset.map_cons, Multiset.sum_cons, Multiset.map_cons, Multiset.sum_cons,
+          iht, div_eq_mul_inv, mul_add]
     rw [hmul, hsum_zero, mul_zero]
   have hre_zero : (P.roots.map (fun a => (w / (w - a)).re)).sum = 0 := by
     have hre_sum : ∀ s : Multiset ℂ, (s.map Complex.re).sum = s.sum.re := by
@@ -345,6 +349,7 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hnot
         rw [dif_neg hnot]
       rw [hsub_eq]
+      have hiM : i.val < M := i.isLt
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
       · intro p hp; rw [Finset.mem_range] at hp; simp; omega
@@ -376,6 +381,7 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hnot
         rw [dif_neg hnot]
       rw [hsub_eq]
+      have hiM : i.val < M := i.isLt
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
       · intro p hp; rw [Finset.mem_range] at hp; simp; omega
@@ -1136,7 +1142,7 @@ theorem box_young_cauchy_lower_bound {K : ℕ} {η ρ2 : ℝ} (hη0 : 0 < η) (h
             Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
           push_cast; ring
         simp_rw [h1, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
-          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
+          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.sum_mul, ← Finset.mul_sum]
         push_cast; ring
       linarith
     have hsum_sq_le : (∑ idx : Fin (K + 1), (g idx) ^ 2) ≤
