@@ -1,0 +1,30 @@
+name: CI — Pure Lean 4.36.0 Stage-0 Local Ball Verification & Axiom Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-audit:
+    name: Build DualSmale11 & Audit Axioms (Lean 4.36.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+      - name: Build DualSmale11 (pure kernel)
+        working-directory: lean
+        run: lake build DualSmale11
+      - name: Audit axioms & forbid forbidden keywords
+        working-directory: lean
+        run: |
+          ! grep -rnE '\b(sorry|admit|native_decide|axiom)\b' DualSmale11/ DualSmale11.lean
+          lake env lean check_axioms.lean | tee axioms.log
+          ! grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" axioms.log

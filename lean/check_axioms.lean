@@ -1,0 +1,12 @@
+import DualSmale11
+
+#print axioms DualSmale11.exact_factorization_integral
+#print axioms DualSmale11.master_weighted_L2_centered_lower_bound
+#print axioms DualSmale11.all_n_centered_local_ball
+#print axioms DualSmale11.degree11_centered_local_ball
+#print axioms DualSmale11.degree11_stage0_unit_disk_ball
+#print axioms DualSmale11.degree11_unrestricted_disk_ball
+#print axioms DualSmale11.degree11_stage0_unit_disk_polynomial
+#print axioms DualSmale11.degree11_stage0_unrestricted_polynomial
+#print axioms DualSmale11.degree11_stage0_centered_polynomial
+#print axioms DualSmale11.all_n_stage0_centered_polynomial

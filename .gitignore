@@ -1,0 +1,5 @@
+lean/.lake/
+lean/axioms.log
+.DS_Store
+__pycache__/
+*.pyc
