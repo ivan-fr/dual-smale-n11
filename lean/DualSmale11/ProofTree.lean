@@ -504,7 +504,7 @@ private def rotateToSlot1Perm {k : ℕ} (hk : k + 1 < 10) : Equiv.Perm (Fin 10) 
       · have hy : rotInv hk j = ⟨j.val + 1, by omega⟩ := by unfold rotInv; rw [if_neg hk1, dif_pos hrg]
         have hne1 : j.val + 1 ≠ 1 := by omega
         have hrg2 : 2 ≤ j.val + 1 ∧ j.val + 1 ≤ k + 1 := by omega
-        rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_neg hne1, dif_pos hrg2]
+        rw [hy]; ext; unfold rotFwd; dsimp only; rw [if_neg hne1, dif_pos hrg2]; dsimp
       · have hy : rotInv hk j = j := by unfold rotInv; rw [if_neg hk1, dif_neg hrg]
         have hne1 : j.val ≠ 1 := by omega
         have hrg2 : ¬ (2 ≤ j.val ∧ j.val ≤ k + 1) := by omega
