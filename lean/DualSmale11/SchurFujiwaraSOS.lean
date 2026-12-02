@@ -1225,4 +1225,455 @@ theorem kvar_schur_fujiwara_sos_box_exceeds_one {n k m L : ℕ} (hn : 2 ≤ n) (
       _ = 1 := hlam_sum
   linarith
 
+/-! ### Part 5: Exterior & Unit-Circle Laguerre Polar Derivative PSD Hierarchy (`‖ζ‖ ≥ 1`) -/
+
+/-- Exact algebraic half-plane identity for the exterior/unit-circle Laguerre polar derivative:
+    if `‖a‖ ≤ 1`, `1 ≤ ‖ζ‖`, `1 < ‖z‖`, and `a ≠ ζ`, then
+    `0 < ((z * conj ζ - 1) * ((a - ζ) / (a - z))).re`. -/
+lemma polarDeriv_re_pos_of_norm_gt {a ζ z : ℂ} (ha : ‖a‖ ≤ 1) (hζ : 1 ≤ ‖ζ‖) (hz : 1 < ‖z‖)
+    (haζ : a ≠ ζ) :
+    0 < ((z * starRingEnd ℂ ζ - 1) * ((a - ζ) / (a - z))).re := by
+  have haz : a - z ≠ 0 := by
+    intro h
+    have h1 : a = z := sub_eq_zero.mp h
+    rw [h1] at ha
+    linarith
+  set u : ℂ := (a - ζ) / (a - z)
+  have hu1 : u - 1 = (z - ζ) / (a - z) := by
+    dsimp [u]; field_simp [haz]; ring
+  have huz : u * z - ζ = a * ((z - ζ) / (a - z)) := by
+    dsimp [u]; field_simp [haz]; ring
+  have h_ns : Complex.normSq (u - 1) - Complex.normSq (u * z - ζ) =
+      (1 - Complex.normSq a) * Complex.normSq ((z - ζ) / (a - z)) := by
+    rw [huz, hu1, map_mul]; ring
+  have h_exp : Complex.normSq (u - 1) - Complex.normSq (u * z - ζ) =
+      2 * ((z * starRingEnd ℂ ζ - 1) * u).re -
+      (Complex.normSq z - 1) * Complex.normSq u - (Complex.normSq ζ - 1) := by
+    simp only [Complex.normSq_apply, Complex.mul_re, Complex.mul_im, Complex.sub_re,
+      Complex.sub_im, Complex.one_re, Complex.one_im, Complex.conj_re, Complex.conj_im]
+    ring
+  have ha2 : Complex.normSq a ≤ 1 := by
+    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg a]
+  have hζ2 : 1 ≤ Complex.normSq ζ := by
+    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg ζ]
+  have hz2 : 1 < Complex.normSq z := by
+    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
+  have hu_pos : 0 < Complex.normSq u :=
+    Complex.normSq_pos.mpr (div_ne_zero (sub_ne_zero.mpr haζ) haz)
+  have hfrac_nn : 0 ≤ Complex.normSq ((z - ζ) / (a - z)) := Complex.normSq_nonneg _
+  nlinarith
+
+/-- Exact coefficient formula for `polarDeriv m ζ P`. -/
+lemma polarDeriv_coeff (m : ℕ) (ζ : ℂ) (P : ℂ[X]) (k : ℕ) :
+    (polarDeriv m ζ P).coeff k =
+      ((m : ℂ) - (k : ℂ)) * P.coeff k + ζ * (((k : ℂ) + 1) * P.coeff (k + 1)) := by
+  have hrew : polarDeriv m ζ P =
+      C (m : ℂ) * P + C ζ * derivative P - derivative P * X := by
+    unfold polarDeriv; ring
+  rw [hrew, Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul,
+    Polynomial.coeff_C_mul, Polynomial.coeff_derivative]
+  cases k with
+  | zero =>
+    simp only [Nat.cast_zero, sub_zero, Polynomial.coeff_mul_X_zero, zero_add]
+    ring
+  | succ j =>
+    rw [Polynomial.coeff_mul_X, Polynomial.coeff_derivative]
+    push_cast
+    ring
+
+/-- Monic product `∏_{a ∈ s} (X - C a)` has leading coefficient `1` at degree `s.card`. -/
+private lemma coeff_prod_X_sub_C_card (s : Multiset ℂ) :
+    ((s.map (fun a => X - C a)).prod).coeff s.card = 1 := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a t ih =>
+    set Q : ℂ[X] := (t.map (fun b => X - C b)).prod
+    have hQgt : Q.coeff (t.card + 1) = 0 :=
+      coeff_prod_X_sub_C_eq_zero_of_gt t (t.card + 1) (by omega)
+    have hmul : ((a ::ₘ t).map (fun b => X - C b)).prod = Q * X - Q * C a := by
+      simp only [Multiset.map_cons, Multiset.prod_cons, Q]; ring
+    rw [hmul, Multiset.card_cons, Polynomial.coeff_sub, Polynomial.coeff_mul_X,
+      Polynomial.coeff_mul_C, ih, hQgt, zero_mul, sub_zero]
+
+/-- Monic product `∏_{a ∈ s} (X - C a)` has `(s.card - 1)`-th coefficient `- s.sum` for `1 ≤ s.card`. -/
+private lemma coeff_prod_X_sub_C_sub_one (s : Multiset ℂ) (hs : 1 ≤ s.card) :
+    ((s.map (fun a => X - C a)).prod).coeff (s.card - 1) = -s.sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp at hs
+  | cons a t ih =>
+    set Q : ℂ[X] := (t.map (fun b => X - C b)).prod
+    have hmul : ((a ::ₘ t).map (fun b => X - C b)).prod = Q * X - Q * C a := by
+      simp only [Multiset.map_cons, Multiset.prod_cons, Q]; ring
+    rw [hmul, Multiset.card_cons, Nat.add_sub_cancel, Polynomial.coeff_sub,
+      Polynomial.coeff_mul_C, coeff_prod_X_sub_C_card t, one_mul, Multiset.sum_cons]
+    cases ht : t.card with
+    | zero =>
+      have ht0 : t = 0 := Multiset.card_eq_zero.mp ht
+      subst ht0
+      simp [Polynomial.coeff_mul_X_zero]
+    | succ k =>
+      have h1 : 1 ≤ t.card := by omega
+      have hih := ih h1
+      rw [ht, Nat.add_sub_cancel] at hih
+      rw [Polynomial.coeff_mul_X, hih]
+      ring
+
+/-- Triangle inequality on `Multiset ℂ` sums when every element has `‖a‖ ≤ 1`. -/
+private lemma multiset_norm_sum_le_card (s : Multiset ℂ) (hs : ∀ a ∈ s, ‖a‖ ≤ 1) :
+    ‖s.sum‖ ≤ (s.card : ℝ) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a t ih =>
+    rw [Multiset.sum_cons, Multiset.card_cons, Nat.cast_add, Nat.cast_one]
+    have ha : ‖a‖ ≤ 1 := hs a (Multiset.mem_cons_self a t)
+    have ht : ‖t.sum‖ ≤ (t.card : ℝ) := ih (fun b hb => hs b (Multiset.mem_cons_of_mem hb))
+    linarith [norm_add_le a t.sum]
+
+/-- Quadratic expansion bound for `∑_{a ∈ s} ‖a - ζ‖²` when `∀ a ∈ s, ‖a‖ ≤ 1` and `‖ζ‖² = 1`. -/
+private lemma multiset_sum_normSq_sub_le (s : Multiset ℂ) (ζ : ℂ)
+    (hs : ∀ a ∈ s, ‖a‖ ≤ 1) (hζ : Complex.normSq ζ = 1) :
+    (s.map (fun a => Complex.normSq (a - ζ))).sum ≤
+      2 * (s.card : ℝ) - 2 * (s.sum * starRingEnd ℂ ζ).re := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a t ih =>
+    rw [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Multiset.sum_cons,
+      Nat.cast_add, Nat.cast_one, add_mul, Complex.add_re]
+    have ha : Complex.normSq a ≤ 1 := by
+      rw [Complex.normSq_eq_norm_sq]
+      nlinarith [hs a (Multiset.mem_cons_self a t), norm_nonneg a]
+    have hstep : Complex.normSq (a - ζ) =
+        Complex.normSq a + Complex.normSq ζ - 2 * (a * starRingEnd ℂ ζ).re := by
+      simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.mul_re,
+        Complex.conj_re, Complex.conj_im]
+      ring
+    have ht := ih (fun b hb => hs b (Multiset.mem_cons_of_mem hb))
+    linarith
+
+/-- Nonnegativity of a `Multiset ℝ` sum whose elements are all `≥ 0`, with strict positivity if one is `> 0`. -/
+private lemma multiset_sum_pos_of_nonneg_of_pos {s : Multiset ℝ}
+    (hnn : ∀ x ∈ s, 0 ≤ x) {x₀ : ℝ} (hx₀ : x₀ ∈ s) (hpos : 0 < x₀) :
+    0 < s.sum := by
+  rcases Multiset.exists_cons_of_mem hx₀ with ⟨t, rfl⟩
+  rw [Multiset.sum_cons]
+  have ht : 0 ≤ t.sum := Multiset.sum_nonneg (fun y hy => hnn y (Multiset.mem_cons_of_mem hy))
+  linarith
+
+/-- **EXTERIOR & UNIT-CIRCLE LAGUERRE POLAR DERIVATIVE THEOREM ON `‖z‖ ≤ 1`**:
+    If `P : ℂ[X]` is nonzero of degree `m ≥ 1` with all roots in `‖z‖ ≤ 1`, and `1 ≤ ‖ζ‖`,
+    then EITHER `polarDeriv m ζ P = 0` (which occurs only when `‖ζ‖ = 1` and `P = c (X - ζ)^m`),
+    OR `polarDeriv m ζ P` is nonzero of exact degree `m - 1` with all roots in `‖z‖ ≤ 1`. -/
+theorem polarDeriv_unitDisk {m : ℕ} (hm : 1 ≤ m) {ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) {P : ℂ[X]}
+    (hP : P ≠ 0) (hdeg : P.natDegree = m) (hroots : ∀ a ∈ P.roots, ‖a‖ ≤ 1) :
+    polarDeriv m ζ P = 0 ∨
+      (polarDeriv m ζ P ≠ 0 ∧ (polarDeriv m ζ P).natDegree = m - 1 ∧
+        ∀ w ∈ (polarDeriv m ζ P).roots, ‖w‖ ≤ 1) := by
+  have hsplit : P.Splits := IsAlgClosed.splits P
+  have hcard : P.roots.card = m := by rw [← hdeg]; exact hsplit.natDegree_eq_card_roots.symm
+  set c : ℂ := P.leadingCoeff
+  have hc_ne : c ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hP
+  have hfac : C c * (P.roots.map fun a => X - C a).prod = P :=
+    Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C (by rw [hcard, hdeg])
+  by_cases hall : ∀ a ∈ P.roots, a = ζ
+  · left
+    have hrep : P.roots = Multiset.replicate m ζ := Multiset.eq_replicate.mpr ⟨hcard, hall⟩
+    have hPeq : P = C c * (X - C ζ) ^ m := by
+      rw [← hfac, hrep, Multiset.map_replicate, Multiset.prod_replicate]
+    rw [hPeq]
+    unfold polarDeriv
+    have hpow : (X - C ζ) ^ m = (X - C ζ) * (X - C ζ) ^ (m - 1) := by
+      conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ']
+    have hder : derivative (C c * (X - C ζ) ^ m) = C c * (C (m : ℂ) * (X - C ζ) ^ (m - 1)) := by
+      rw [derivative_C_mul, derivative_pow, derivative_sub, derivative_X, derivative_C,
+        sub_zero, mul_one, C_eq_natCast]
+    rw [hder, hpow]
+    ring
+  · right
+    push Not at hall
+    rcases hall with ⟨a₀, ha₀_mem, ha₀_ne⟩
+    -- 1. Show `(m : ℂ) * ζ ≠ P.roots.sum`
+    have hsum_ne : (m : ℂ) * ζ - P.roots.sum ≠ 0 := by
+      intro heq
+      have hmsum : (m : ℂ) * ζ = P.roots.sum := sub_eq_zero.mp heq
+      have hnorm_le : (m : ℝ) * ‖ζ‖ ≤ (m : ℝ) := by
+        calc (m : ℝ) * ‖ζ‖
+            = ‖(m : ℂ) * ζ‖ := by rw [norm_mul, Complex.norm_natCast]
+          _ = ‖P.roots.sum‖ := by rw [hmsum]
+          _ ≤ (P.roots.card : ℝ) := multiset_norm_sum_le_card P.roots hroots
+          _ = (m : ℝ) := by rw [hcard]
+      have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+      have hζ_le : ‖ζ‖ ≤ 1 := le_of_mul_le_mul_left (by linarith) hm_pos
+      have hζ_eq : ‖ζ‖ = 1 := le_antisymm hζ_le hζ
+      have hζ_ns : Complex.normSq ζ = 1 := by rw [Complex.normSq_eq_norm_sq, hζ_eq]; norm_num
+      have hle0 : (P.roots.map (fun a => Complex.normSq (a - ζ))).sum ≤ 0 := by
+        have h1 := multiset_sum_normSq_sub_le P.roots ζ hroots hζ_ns
+        rw [hcard, ← hmsum] at h1
+        have hre : ((m : ℂ) * ζ * starRingEnd ℂ ζ).re = (m : ℝ) := by
+          rw [mul_assoc, Complex.mul_conj, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
+            Complex.ofReal_re, hζ_ns, mul_one]
+        linarith
+      have hpos : 0 < (P.roots.map (fun a => Complex.normSq (a - ζ))).sum := by
+        refine multiset_sum_pos_of_nonneg_of_pos ?_ ?_ (Complex.normSq_pos.mpr (sub_ne_zero.mpr ha₀_ne))
+        · intro x hx
+          rcases Multiset.mem_map.mp hx with ⟨a, _, rfl⟩
+          exact Complex.normSq_nonneg _
+        · exact Multiset.mem_map.mpr ⟨a₀, ha₀_mem, rfl⟩
+      linarith
+    -- 2. Leading coefficient at degree `m - 1` is `c * (m * ζ - P.roots.sum) ≠ 0`
+    have hcoeff_m : P.coeff m = c := by
+      rw [← hfac, Polynomial.coeff_C_mul, ← hcard, coeff_prod_X_sub_C_card, mul_one]
+    have hcoeff_m1 : P.coeff (m - 1) = -(c * P.roots.sum) := by
+      rw [← hfac, Polynomial.coeff_C_mul, ← hcard, coeff_prod_X_sub_C_sub_one P.roots (by omega)]
+      ring
+    have htop_ne : (polarDeriv m ζ P).coeff (m - 1) ≠ 0 := by
+      rw [polarDeriv_coeff]
+      have hm1_add : m - 1 + 1 = m := by omega
+      rw [hm1_add, hcoeff_m, hcoeff_m1]
+      have hcast_m1 : ((m - 1 : ℕ) : ℂ) = (m : ℂ) - 1 := by
+        rw [Nat.cast_sub hm, Nat.cast_one]
+      rw [hcast_m1]
+      have hval : ((m : ℂ) - ((m : ℂ) - 1)) * -(c * P.roots.sum) +
+          ζ * ((((m : ℂ) - 1) + 1) * c) = c * ((m : ℂ) * ζ - P.roots.sum) := by ring
+      rw [hval]
+      exact mul_ne_zero hc_ne hsum_ne
+    have hQ_ne : polarDeriv m ζ P ≠ 0 := by
+      intro h0; rw [h0, Polynomial.coeff_zero] at htop_ne; exact htop_ne rfl
+    have hQ_deg_le : (polarDeriv m ζ P).natDegree ≤ m - 1 := by
+      rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+      intro k hk
+      rw [polarDeriv_coeff]
+      by_cases hkm : k = m
+      · subst hkm
+        have hgt : P.coeff (m + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+        rw [sub_self, zero_mul, hgt, mul_zero, mul_zero, add_zero]
+      · have hk1 : P.coeff k = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+        have hk2 : P.coeff (k + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+        rw [hk1, hk2, mul_zero, mul_zero, mul_zero, add_zero]
+    have hQ_deg : (polarDeriv m ζ P).natDegree = m - 1 :=
+      le_antisymm hQ_deg_le (Polynomial.le_natDegree_of_ne_zero htop_ne)
+    refine ⟨hQ_ne, hQ_deg, ?_⟩
+    -- 3. All roots of `polarDeriv m ζ P` satisfy `‖w‖ ≤ 1`
+    intro w hw
+    by_contra hgt
+    push Not at hgt
+    have heval0 : (polarDeriv m ζ P).eval w = 0 := (Polynomial.mem_roots hQ_ne).mp hw
+    have hw_ne : ∀ a ∈ P.roots, w - a ≠ 0 := by
+      intro a ha heq
+      have hwa : w = a := sub_eq_zero.mp heq
+      rw [hwa] at hgt
+      linarith [hroots a ha]
+    rw [← hfac, eval_polarDeriv_factored m ζ w c P.roots hw_ne, hcard, sub_self, zero_add] at heval0
+    have hprod_ne : (P.roots.map (fun a => w - a)).prod ≠ 0 := by
+      intro h0
+      rcases Multiset.prod_eq_zero_iff.mp h0 with hmem
+      rcases Multiset.mem_map.mp hmem with ⟨a, ha, hwa0⟩
+      exact hw_ne a ha hwa0
+    have hsum0 : (P.roots.map (fun a => (a - ζ) / (a - w))).sum = 0 :=
+      (mul_eq_zero.mp heval0).resolve_left (mul_ne_zero hc_ne hprod_ne)
+    set α : ℂ := w * starRingEnd ℂ ζ - 1
+    have hre0 : (P.roots.map (fun a => (α * ((a - ζ) / (a - w))).re)).sum = 0 := by
+      have hmul0 : (α * (P.roots.map (fun a => (a - ζ) / (a - w))).sum).re = 0 := by
+        rw [hsum0, mul_zero, Complex.zero_re]
+      have hdist : ∀ s : Multiset ℂ,
+          (α * s.sum).re = (s.map (fun x => (α * x).re)).sum := by
+        intro s
+        induction s using Multiset.induction_on with
+        | empty => simp
+        | cons x t ih =>
+          rw [Multiset.sum_cons, mul_add, Complex.add_re, Multiset.map_cons, Multiset.sum_cons, ih]
+      rw [hdist, Multiset.map_map] at hmul0
+      exact hmul0
+    have hre_pos : 0 < (P.roots.map (fun a => (α * ((a - ζ) / (a - w))).re)).sum := by
+      refine multiset_sum_pos_of_nonneg_of_pos ?_ ?_
+        (polarDeriv_re_pos_of_norm_gt (hroots a₀ ha₀_mem) hζ hgt ha₀_ne)
+      · intro y hy
+        rcases Multiset.mem_map.mp hy with ⟨a, ha, rfl⟩
+        by_cases haζ : a = ζ
+        · subst haζ; simp
+        · exact le_of_lt (polarDeriv_re_pos_of_norm_gt (hroots a ha) hζ hgt haζ)
+      · exact Multiset.mem_map.mpr ⟨a₀, ha₀_mem, rfl⟩
+    linarith
+
+/-- Iterated `d`-fold polar derivative of formal degree `m` with respect to pole `ζ`. -/
+noncomputable def polarDerivIter : ℕ → ℕ → ℂ → ℂ[X] → ℂ[X]
+  | _, 0, _, P => P
+  | m, d + 1, ζ, P => polarDeriv (m - d) ζ (polarDerivIter m d ζ P)
+
+/-- Descending coefficient step of `polarDeriv deg ζ`, matching `make_polar_step_raw` in Rust! -/
+noncomputable def polarDerivStepCoeff (deg : ℕ) (ζ : ℂ) (b : Fin (deg + 1) → ℂ) : Fin deg → ℂ :=
+  fun r => ζ * (((deg - r.val : ℕ) : ℂ) * b ⟨r.val, by omega⟩) +
+    (((r.val + 1 : ℕ) : ℂ) * b ⟨r.val + 1, by omega⟩)
+
+/-- Iterated descending coefficient vector of `polarDerivIter m d ζ`, matching `make_iter_polar_ops`! -/
+noncomputable def polarDerivIterCoeff (m : ℕ) :
+    (d : ℕ) → d ≤ m → ℂ → (Fin (m + 1) → ℂ) → Fin (m - d + 1) → ℂ
+  | 0, _, _, a => fun r => a ⟨r.val, by omega⟩
+  | d + 1, hd, ζ, a =>
+      let prev := polarDerivIterCoeff m d (by omega) ζ a
+      fun r =>
+        polarDerivStepCoeff (m - d) ζ (fun j => prev ⟨j.val, by omega⟩) ⟨r.val, by omega⟩
+
+/-- Exact descending-coefficient correspondence between `polarDerivIter` and `polarDerivIterCoeff`. -/
+lemma polarDerivIterCoeff_eq_coeff (m : ℕ) (ζ : ℂ) (P : ℂ[X]) (a : Fin (m + 1) → ℂ)
+    (ha : ∀ r : Fin (m + 1), a r = P.coeff (m - r.val)) :
+    ∀ (d : ℕ) (hd : d ≤ m) (r : Fin (m - d + 1)),
+      polarDerivIterCoeff m d hd ζ a r = (polarDerivIter m d ζ P).coeff (m - d - r.val) := by
+  intro d
+  induction d with
+  | zero =>
+    intro _ r
+    simpa [polarDerivIterCoeff, polarDerivIter] using ha ⟨r.val, by omega⟩
+  | succ d ih =>
+    intro hd r
+    simp only [polarDerivIterCoeff, polarDerivIter, polarDerivStepCoeff]
+    rw [polarDeriv_coeff]
+    have h1 := ih (by omega) ⟨r.val, by omega⟩
+    have h2 := ih (by omega) ⟨r.val + 1, by omega⟩
+    have idx1 : m - d - r.val = m - (d + 1) - r.val + 1 := by omega
+    have idx2 : m - d - (r.val + 1) = m - (d + 1) - r.val := by omega
+    rw [h1, h2, idx1, idx2]
+    have hcast1 : ((m - d : ℕ) : ℂ) - ((m - (d + 1) - r.val : ℕ) : ℂ) = ((r.val + 1 : ℕ) : ℂ) := by
+      have hnat : m - d = (m - (d + 1) - r.val) + (r.val + 1) := by omega
+      have hc : ((m - d : ℕ) : ℂ) = ((m - (d + 1) - r.val : ℕ) : ℂ) + ((r.val + 1 : ℕ) : ℂ) := by
+        exact_mod_cast hnat
+      linear_combination hc
+    have hcast2 : (((m - (d + 1) - r.val : ℕ) : ℂ) + 1) = ((m - d - r.val : ℕ) : ℂ) := by
+      have hnat : (m - (d + 1) - r.val) + 1 = m - d - r.val := by omega
+      exact_mod_cast hnat
+    rw [hcast1, hcast2]
+    ring
+
+/-- Iterated `polarDerivIter m d ζ P` preserves all roots in `‖z‖ ≤ 1` (or vanishes identically). -/
+lemma polarDerivIter_unitDisk {m : ℕ} {ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) {P : ℂ[X]}
+    (hP : P ≠ 0) (hdeg : P.natDegree = m) (hroots : ∀ a ∈ P.roots, ‖a‖ ≤ 1) :
+    ∀ d < m,
+      polarDerivIter m d ζ P = 0 ∨
+        (polarDerivIter m d ζ P ≠ 0 ∧ (polarDerivIter m d ζ P).natDegree = m - d ∧
+          ∀ w ∈ (polarDerivIter m d ζ P).roots, ‖w‖ ≤ 1) := by
+  intro d
+  induction d with
+  | zero =>
+    intro _; right; simpa [polarDerivIter] using ⟨hP, hdeg, hroots⟩
+  | succ d ih =>
+    intro hd
+    simp only [polarDerivIter]
+    rcases ih (by omega) with h0 | ⟨hne, hQdeg, hQroots⟩
+    · left; rw [h0]; simp [polarDeriv]
+    · exact polarDeriv_unitDisk (by omega) hζ hne hQdeg hQroots
+
+/-- **EXTERIOR & UNIT-CIRCLE LAGUERRE POLAR DERIVATIVE SCHUR-COHN-FUJIWARA PSD HIERARCHY**:
+    For EVERY `m ≥ 1`, `d < m`, `R > 0`, EVERY exterior or unit-circle pole `ζ : ℂ` (`1 ≤ ‖ζ‖`),
+    EVERY `z : Fin m → ℂ` with `∀ t, ‖z t‖ ≤ R`, and EVERY vector `v : Fin (m - d) → ℂ`:
+      `0 ≤ schurFujiwaraForm (polarDerivIterCoeff m d (le_of_lt hd) ζ (monicRootCoeffs m R z)) v`. -/
+theorem schurFujiwara_polarDeriv_nonneg {m d : ℕ} (hd : d < m) {R : ℝ} (hR : 0 < R)
+    {ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) (z : Fin m → ℂ) (hz : ∀ t : Fin m, ‖z t‖ ≤ R)
+    (v : Fin (m - d) → ℂ) :
+    0 ≤ schurFujiwaraForm (polarDerivIterCoeff m d (le_of_lt hd) ζ (monicRootCoeffs m R z)) v := by
+  set rvec : Fin m → ℂ := fun t => z t / (R : ℂ)
+  set P : ℂ[X] := ∏ t : Fin m, (X - C (rvec t))
+  have hP_monic : P.Monic :=
+    Polynomial.monic_prod_of_monic _ _ (fun t _ => Polynomial.monic_X_sub_C (rvec t))
+  have hP_ne : P ≠ 0 := hP_monic.ne_zero
+  have hP_deg : P.natDegree = m := by
+    dsimp only [P]
+    rw [Polynomial.natDegree_prod_of_monic (Finset.univ : Finset (Fin m))
+      (fun t => X - C (rvec t)) (fun t _ => Polynomial.monic_X_sub_C (rvec t))]
+    simp [Polynomial.natDegree_X_sub_C]
+  have hP_roots : ∀ a ∈ P.roots, ‖a‖ ≤ 1 := by
+    intro a ha
+    have heval : P.eval a = 0 := (Polynomial.mem_roots hP_ne).mp ha
+    rw [Polynomial.eval_prod, Finset.prod_eq_zero_iff] at heval
+    rcases heval with ⟨t, _, ht⟩
+    simp only [eval_sub, eval_X, eval_C, sub_eq_zero] at ht
+    rw [ht]; dsimp only [rvec]
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR)]
+    exact (div_le_one hR).mpr (hz t)
+  have ha_match : ∀ r : Fin (m + 1), monicRootCoeffs m R z r = P.coeff (m - r.val) := by
+    intro r
+    dsimp only [monicRootCoeffs, P]
+    rw [prod_X_sub_C_coeff_eq_elemSym m rvec r.val (by omega)]
+    have hrvec : elemSym m rvec r.val = elemSym m z r.val / (R : ℂ) ^ r.val := by
+      have hfun : rvec = fun t => z t * (R : ℂ)⁻¹ := by ext t; dsimp only [rvec]; rw [div_eq_mul_inv]
+      rw [hfun, elemSym_mul_scale, inv_pow, div_eq_mul_inv]
+    rw [hrvec]; ring
+  have hb_match := polarDerivIterCoeff_eq_coeff m ζ P (monicRootCoeffs m R z) ha_match d (le_of_lt hd)
+  rcases polarDerivIter_unitDisk hζ hP_ne hP_deg hP_roots d hd with h0 | ⟨hQne, hQdeg, hQroots⟩
+  · have hb0 : ∀ r : Fin (m - d + 1),
+        polarDerivIterCoeff m d (le_of_lt hd) ζ (monicRootCoeffs m R z) r = 0 := by
+      intro r; rw [hb_match r, h0, Polynomial.coeff_zero]
+    unfold schurFujiwaraForm
+    simp [hb0]
+  · exact schurFujiwaraForm_nonneg_of_roots_le_one hQne hQdeg hQroots _ hb_match v
+
+/-- **MASTER BOX-WIDE EXTERIOR POLAR + GAUSS-LUCAS SCHUR-COHN-FUJIWARA SOS CLOSURE THEOREM**:
+    Closes an entire parameter box of `u : Fin k → ℂ` using ONE center SDP/Cholesky certificate
+    combining BOTH ordinary Gauss-Lucas derivative cones (`d = 0..m-1`) AND arbitrarily many
+    exterior/unit-circle Laguerre polar derivative cones (`1 ≤ ‖poles p‖`, `d = 0..m-1`),
+    matching `PolarSchurSosTemplate` in Rust 1-to-1! -/
+theorem kvar_polar_schur_sos_box_exceeds_one {n k m P_cnt L : ℕ} (hn : 2 ≤ n) (hkm : k + m = n - 1)
+    {R c : ℝ} (hR : 0 < R) (hc : 1 < c)
+    (u : Fin k → ℂ) (z : Fin m → ℂ) (hz : ∀ t : Fin m, ‖z t‖ ≤ R)
+    (lam : Fin k → ℝ) (hlam_nn : ∀ i : Fin k, 0 ≤ lam i) (hlam_sum : ∑ i : Fin k, lam i = 1)
+    (M_box : (Fin (m + 1) → ℂ) → ℝ)
+    (hbox_le : ∀ a : Fin (m + 1) → ℂ,
+      M_box a ≤ ∑ i : Fin k, lam i * ‖∑ r : Fin (m + 1), kvarAffineRow n k m R u i r * a r‖ ^ 2)
+    (S : Fin m → ℕ)
+    (w : (d : Fin m) → Fin (S d) → ℝ) (hw_nn : ∀ (d : Fin m) (s : Fin (S d)), 0 ≤ w d s)
+    (v : (d : Fin m) → Fin (S d) → Fin (m - d.val) → ℂ)
+    (poles : Fin P_cnt → ℂ) (hpoles : ∀ p : Fin P_cnt, 1 ≤ ‖poles p‖)
+    (Sp : Fin P_cnt → Fin m → ℕ)
+    (wp : (p : Fin P_cnt) → (d : Fin m) → Fin (Sp p d) → ℝ)
+    (hwp_nn : ∀ (p : Fin P_cnt) (d : Fin m) (s : Fin (Sp p d)), 0 ≤ wp p d s)
+    (vp : (p : Fin P_cnt) → (d : Fin m) → Fin (Sp p d) → Fin (m - d.val) → ℂ)
+    (F : Fin L → (Fin (m + 1) → ℂ) → ℂ)
+    (hsos_box : ∀ a : Fin (m + 1) → ℂ,
+      M_box a - c * ‖a 0‖ ^ 2
+        - (∑ d : Fin m, ∑ s : Fin (S d), w d s * schurFujiwaraForm (derivCoeff m d.val a) (v d s))
+        - (∑ p : Fin P_cnt, ∑ d : Fin m, ∑ s : Fin (Sp p d),
+            wp p d s * schurFujiwaraForm (polarDerivIterCoeff m d.val (le_of_lt d.isLt) (poles p) a) (vp p d s))
+      = ∑ q : Fin L, ‖F q a‖ ^ 2) :
+    ∃ j : Fin (n - 1), 1 < ‖(n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) j‖ := by
+  set a : Fin (m + 1) → ℂ := monicRootCoeffs m R z
+  have ha0 : ‖a 0‖ ^ 2 = 1 := by
+    dsimp only [a, monicRootCoeffs]; simp [elemSym_zero_right]
+  have hderiv_nn :
+      0 ≤ ∑ d : Fin m, ∑ s : Fin (S d),
+        w d s * schurFujiwaraForm (derivCoeff m d.val a) (v d s) := by
+    apply Finset.sum_nonneg; intro d _
+    apply Finset.sum_nonneg; intro s _
+    exact mul_nonneg (hw_nn d s) (schurFujiwara_deriv_nonneg d.isLt hR z hz (v d s))
+  have hpolar_nn :
+      0 ≤ ∑ p : Fin P_cnt, ∑ d : Fin m, ∑ s : Fin (Sp p d),
+        wp p d s * schurFujiwaraForm (polarDerivIterCoeff m d.val (le_of_lt d.isLt) (poles p) a) (vp p d s) := by
+    apply Finset.sum_nonneg; intro p _
+    apply Finset.sum_nonneg; intro d _
+    apply Finset.sum_nonneg; intro s _
+    exact mul_nonneg (hwp_nn p d s)
+      (schurFujiwara_polarDeriv_nonneg d.isLt hR (hpoles p) z hz (vp p d s))
+  have hF_nn : 0 ≤ ∑ q : Fin L, ‖F q a‖ ^ 2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+  have hM_ge : c ≤ M_box a := by
+    have h := hsos_box a
+    rw [ha0, mul_one] at h
+    linarith
+  have havg_gt : 1 < ∑ i : Fin k, lam i *
+      ‖(n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) ((Fin.castAdd m i).cast hkm)‖ ^ 2 := by
+    simp_rw [dualSmaleQuotient_append_eq_affine_dot hn hkm hR u z]
+    linarith [hbox_le a]
+  by_contra hall_le
+  push Not at hall_le
+  have havg_le :
+      (∑ i : Fin k, lam i *
+        ‖(n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) ((Fin.castAdd m i).cast hkm)‖ ^ 2) ≤ 1 := by
+    calc (∑ i : Fin k, lam i *
+            ‖(n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) ((Fin.castAdd m i).cast hkm)‖ ^ 2)
+        ≤ ∑ i : Fin k, lam i * 1 := by
+          apply Finset.sum_le_sum; intro i _
+          have hi := hall_le ((Fin.castAdd m i).cast hkm)
+          have hsq : ‖(n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) ((Fin.castAdd m i).cast hkm)‖ ^ 2 ≤ 1 := by
+            nlinarith [norm_nonneg ((n : ℂ) * dualSmaleQuotient n (appendInvCrits hkm u z) ((Fin.castAdd m i).cast hkm))]
+          exact mul_le_mul_of_nonneg_left hsq (hlam_nn i)
+      _ = ∑ i : Fin k, lam i := by simp
+      _ = 1 := hlam_sum
+  linarith
+
 end DualSmale11
