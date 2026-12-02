@@ -80,7 +80,7 @@ theorem centralConst_decomp {n : ℕ} (hn : 4 ≤ n) (d : Fin (n - 1) → ℂ)
       ‖Tc‖ ≤
         ((2 : ℝ) / (((n - 2 : ℕ) : ℝ) * ((n - 3 : ℕ) : ℝ)) * ρ + ρ ^ 2 / (1 - ρ)) *
           ((∑ k : Fin (n - 1), ‖d k‖ ^ 2) / ((n - 1 : ℕ) : ℝ)) := by
-  set m : ℕ := n - 1
+  let m : ℕ := n - 1
   have hm3 : 3 ≤ m := by omega
   let Tc : ℂ :=
     ((-1 : ℂ) ^ 3 / (Nat.choose m 3 : ℂ)) * elemSym m d 3 +
@@ -259,7 +259,7 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
     μ * (∑ j : Fin (n - 1), ‖d j‖ ^ 2) ≤
       ∑ j : Fin (n - 1),
         ‖1 + d j‖ ^ 2 * (‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 - 1) := by
-  set m : ℕ := n - 1
+  let m : ℕ := n - 1
   have hm4 : 4 ≤ m := by omega
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
   have hm1_pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by exact_mod_cast (show 0 < m - 1 by omega)
@@ -545,7 +545,7 @@ theorem centered_dichotomy_of_curvature {n : ℕ} (hn : 2 ≤ n)
         ∑ j, ‖1 + d j‖ ^ 2 * (‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 - 1)) :
     (∃ j : Fin (n - 1), 1 < ‖(n : ℂ) * dualSmaleQuotient n w j‖) ∨
       (∀ j : Fin (n - 1), w j = w ⟨0, by omega⟩) := by
-  set m : ℕ := n - 1
+  let m : ℕ := n - 1
   set wbar : ℂ := tupleMean m w
   have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   let d : Fin m → ℂ := fun k => (w k - wbar) / wbar
@@ -616,7 +616,7 @@ theorem all_n_centered_local_ball {n : ℕ} (hn : 5 ≤ n) (w : Fin (n - 1) → 
       (∀ j : Fin (n - 1), w j = w ⟨0, by omega⟩) := by
   refine centered_dichotomy_of_curvature (by omega) w (μ := (1 / 30 : ℝ)) (by norm_num) hmean_ne hball ?_
   intro d hsum hd
-  set m : ℕ := n - 1
+  let m : ℕ := n - 1
   have hm4 : 4 ≤ m := by omega
   have hm_real : (4 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm4
   have hm1_real : (3 : ℝ) ≤ ((n - 2 : ℕ) : ℝ) := by exact_mod_cast (show 3 ≤ n - 2 by omega)

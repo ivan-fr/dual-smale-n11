@@ -326,47 +326,111 @@ theorem elemSym_eq_sum_powersetCard :
     intro v r
     cases r with
     | zero => simp [elemSym]
-    | succ r => simp [elemSym]
+    | succ r =>
+      have hemp : (Finset.univ : Finset (Fin 0)).powersetCard (r + 1) = ∅ := by
+        ext s; simp only [Finset.mem_powersetCard, Finset.notMem_empty, iff_false, not_and]
+        intro hs hcard
+        have hle := Finset.card_le_card hs
+        simp at hle; omega
+      rw [hemp, Finset.sum_empty]; rfl
   | succ m ih =>
     intro v r
     cases r with
     | zero => simp [elemSym]
     | succ r =>
       simp only [elemSym]
-      have huniv : (Finset.univ : Finset (Fin (m + 1))) =
-          insert (Fin.last m) ((Finset.univ : Finset (Fin m)).map Fin.castSuccEmb.toEmbedding) := by
-        ext x
-        simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_map, true_and, true_iff]
-        refine Fin.lastCases (Or.inl rfl) (fun i => Or.inr ⟨i, rfl⟩) x
-      have hnotmem : Fin.last m ∉ (Finset.univ : Finset (Fin m)).map Fin.castSuccEmb.toEmbedding := by
-        simp only [Finset.mem_map, Finset.mem_univ, true_and, not_exists]
-        intro i hi
-        exact Fin.castSucc_ne_last i hi
-      rw [huniv, Finset.powersetCard_insert hnotmem, Finset.sum_union]
-      · congr 1
-        · rw [ih (fun i => v i.castSucc) (r + 1), Finset.powersetCard_map, Finset.sum_map]
-          apply Finset.sum_congr rfl; intro s _
-          simp [Finset.prod_map]
-        · rw [ih (fun i => v i.castSucc) r, Finset.mul_sum, Finset.powersetCard_map, Finset.sum_image]
-          · rw [Finset.sum_map]
-            apply Finset.sum_congr rfl; intro s hs
-            have hnm : Fin.last m ∉ s.map Fin.castSuccEmb.toEmbedding := by
-              simp only [Finset.mem_map, not_exists, not_and]
-              intro i _ hi
-              exact Fin.castSucc_ne_last i hi
-            rw [Finset.prod_insert hnm, Finset.prod_map]
-            rfl
-          · intro s₁ hs₁ s₂ hs₂ hEq
-            have hnm1 : Fin.last m ∉ s₁ := fun h => hnotmem ((Finset.mem_powersetCard.mp hs₁).1 h)
-            have hnm2 : Fin.last m ∉ s₂ := fun h => hnotmem ((Finset.mem_powersetCard.mp hs₂).1 h)
-            have := congrArg (fun t => t.erase (Fin.last m)) hEq
-            simpa [Finset.erase_insert hnm1, Finset.erase_insert hnm2] using this
-      · rw [Finset.disjoint_left]
-        intro s hs1 hs2
-        have hsub : s ⊆ (Finset.univ : Finset (Fin m)).map Fin.castSuccEmb.toEmbedding :=
-          (Finset.mem_powersetCard.mp hs1).1
-        rcases Finset.mem_image.mp hs2 with ⟨t, _, rfl⟩
-        exact hnotmem (hsub (Finset.mem_insert_self _ _))
+      rw [← Finset.sum_filter_add_sum_filter_not ((Finset.univ : Finset (Fin (m + 1))).powersetCard (r + 1))
+        (fun s => Fin.last m ∈ s)]
+      rw [add_comm]
+      congr 1
+      · -- Subsets NOT containing `Fin.last m` biject with `powersetCard (r + 1) (Fin m)`:
+        rw [ih (fun i => v i.castSucc) (r + 1)]
+        refine Finset.sum_bij (fun s _ => s.map Fin.castSuccEmb) ?_ ?_ ?_ ?_
+        · intro s hs
+          rcases Finset.mem_powersetCard.mp hs with ⟨_, hcard⟩
+          rw [Finset.mem_filter, Finset.mem_powersetCard]
+          refine ⟨⟨Finset.subset_univ _, by rw [Finset.card_map, hcard]⟩, ?_⟩
+          simp only [Finset.mem_map, not_exists, not_and]
+          intro i _ hi; exact Fin.castSucc_ne_last i hi
+        · intro s₁ _ s₂ _ hEq
+          exact Finset.map_injective Fin.castSuccEmb hEq
+        · intro t ht
+          rcases Finset.mem_filter.mp ht with ⟨htp, hnm⟩
+          have hcard : t.card = r + 1 := (Finset.mem_powersetCard.mp htp).2
+          set s : Finset (Fin m) := Finset.univ.filter (fun i : Fin m => i.castSucc ∈ t)
+          have hmap : s.map Fin.castSuccEmb = t := by
+            ext x
+            simp only [Finset.mem_map, s, Finset.mem_filter, Finset.mem_univ, true_and]
+            constructor
+            · rintro ⟨i, hi, rfl⟩; exact hi
+            · intro hx
+              refine Fin.lastCases (fun h => absurd h hnm) (fun i hi => ⟨i, hi, rfl⟩) x hx
+          refine ⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩, hmap⟩
+          have := congrArg Finset.card hmap
+          rwa [Finset.card_map, hcard] at this
+        · intro s _; simp [Finset.prod_map]
+      · -- Subsets CONTAINING `Fin.last m` biject with `powersetCard r (Fin m)`:
+        rw [ih (fun i => v i.castSucc) r, Finset.mul_sum]
+        refine Finset.sum_bij (fun s _ => insert (Fin.last m) (s.map Fin.castSuccEmb)) ?_ ?_ ?_ ?_
+        · intro s hs
+          rcases Finset.mem_powersetCard.mp hs with ⟨_, hcard⟩
+          have hnm : Fin.last m ∉ s.map Fin.castSuccEmb := by
+            simp only [Finset.mem_map, not_exists, not_and]
+            intro i _ hi; exact Fin.castSucc_ne_last i hi
+          rw [Finset.mem_filter, Finset.mem_powersetCard]
+          exact ⟨⟨Finset.subset_univ _, by rw [Finset.card_insert_of_notMem hnm, Finset.card_map, hcard]⟩,
+            Finset.mem_insert_self _ _⟩
+        · intro s₁ _ s₂ _ hEq
+          have hnm1 : Fin.last m ∉ s₁.map Fin.castSuccEmb := by
+            simp only [Finset.mem_map, not_exists, not_and]
+            intro i _ hi; exact Fin.castSucc_ne_last i hi
+          have hnm2 : Fin.last m ∉ s₂.map Fin.castSuccEmb := by
+            simp only [Finset.mem_map, not_exists, not_and]
+            intro i _ hi; exact Fin.castSucc_ne_last i hi
+          have herase := congrArg (fun u => u.erase (Fin.last m)) hEq
+          rw [Finset.erase_insert hnm1, Finset.erase_insert hnm2] at herase
+          exact Finset.map_injective Fin.castSuccEmb herase
+        · intro t ht
+          rcases Finset.mem_filter.mp ht with ⟨htp, hmem⟩
+          have hcard : t.card = r + 1 := (Finset.mem_powersetCard.mp htp).2
+          set s : Finset (Fin m) := Finset.univ.filter (fun i : Fin m => i.castSucc ∈ t)
+          have hmap_ins : insert (Fin.last m) (s.map Fin.castSuccEmb) = t := by
+            ext x
+            simp only [Finset.mem_insert, Finset.mem_map, s, Finset.mem_filter, Finset.mem_univ, true_and]
+            constructor
+            · rintro (rfl | ⟨i, hi, rfl⟩); exact hmem; exact hi
+            · intro hx
+              refine Fin.lastCases (fun _ => Or.inl rfl) (fun i hi => Or.inr ⟨i, hi, rfl⟩) x hx
+          have hnm : Fin.last m ∉ s.map Fin.castSuccEmb := by
+            simp only [Finset.mem_map, not_exists, not_and]
+            intro i _ hi; exact Fin.castSucc_ne_last i hi
+          refine ⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩, hmap_ins⟩
+          have := congrArg Finset.card hmap_ins
+          rw [Finset.card_insert_of_notMem hnm, Finset.card_map, hcard] at this
+          omega
+        · intro s _
+          have hnm : Fin.last m ∉ s.map Fin.castSuccEmb := by
+            simp only [Finset.mem_map, not_exists, not_and]
+            intro i _ hi; exact Fin.castSucc_ne_last i hi
+          rw [Finset.prod_insert hnm, Finset.prod_map]
+          rfl
+
+private lemma prod_le_pow_of_le {ι : Type*} (s : Finset ι) (a : ι → ℝ) {ρ : ℝ}
+    (h0 : ∀ i ∈ s, 0 ≤ a i) (hρ : ∀ i ∈ s, a i ≤ ρ) :
+    ∏ i ∈ s, a i ≤ ρ ^ s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert x t hx ih =>
+    rw [Finset.prod_insert hx, Finset.card_insert_of_notMem hx, pow_succ']
+    have h1 : a x ≤ ρ := hρ x (Finset.mem_insert_self x t)
+    have h1_nn : 0 ≤ a x := h0 x (Finset.mem_insert_self x t)
+    have h2 : ∏ i ∈ t, a i ≤ ρ ^ t.card :=
+      ih (fun i hi => h0 i (Finset.mem_insert_of_mem hi)) (fun i hi => hρ i (Finset.mem_insert_of_mem hi))
+    have h2_nn : 0 ≤ ∏ i ∈ t, a i :=
+      Finset.prod_nonneg (fun i hi => h0 i (Finset.mem_insert_of_mem hi))
+    have hρ_nn : 0 ≤ ρ := le_trans h1_nn h1
+    exact mul_le_mul h1 h2 h2_nn hρ_nn
 
 /-- Integer binomial identity `r * (r - 1) * C(m, r) = m * (m - 1) * C(m - 2, r - 2)` for `2 ≤ r ≤ m`. -/
 private lemma mul_choose_sub_two {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m) :
@@ -405,11 +469,9 @@ theorem norm_elemSym_div_choose_le {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m)
     have hcard : s.card = r := (Finset.mem_powersetCard.mp hs).2
     have hoff_card : s.offDiag.card = r * (r - 1) := by
       rw [Finset.offDiag_card, hcard]
-      have : r * r - r = r * (r - 1) := by
-        cases r with
-        | zero => simp
-        | succ k => simp [Nat.mul_sub_left_distrib]
-      exact this
+      cases r with
+      | zero => simp
+      | succ k => rw [Nat.mul_succ, Nat.add_sub_cancel]; simp
     rw [← hoff_card, ← nsmul_eq_mul, ← Finset.sum_const, Finset.mul_sum]
     apply Finset.sum_le_sum
     intro p hp
@@ -422,11 +484,8 @@ theorem norm_elemSym_div_choose_le {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m)
       rw [Finset.card_erase_of_mem h2', Finset.card_erase_of_mem h1, hcard]
       omega
     have hrem_le : ∏ k ∈ (s.erase p.1).erase p.2, a k ≤ ρ ^ (r - 2) := by
-      calc ∏ k ∈ (s.erase p.1).erase p.2, a k
-          ≤ ∏ _k ∈ (s.erase p.1).erase p.2, ρ :=
-            Finset.prod_le_prod (fun k _ => ha_nn k) (fun k _ => ha_le k)
-        _ = ρ ^ ((s.erase p.1).erase p.2).card := Finset.prod_const ρ
-        _ = ρ ^ (r - 2) := by rw [hrem_card]
+      rw [← hrem_card]
+      exact prod_le_pow_of_le _ a (fun k _ => ha_nn k) (fun k _ => ha_le k)
     rw [hprod_split]
     have h12_nn : 0 ≤ a p.1 * a p.2 := mul_nonneg (ha_nn p.1) (ha_nn p.2)
     nlinarith
@@ -534,14 +593,16 @@ theorem norm_elemSym_div_choose_le {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m)
           (∑ p ∈ (Finset.univ : Finset (Fin m)).offDiag, (a p.2) ^ 2) := Finset.sum_add_distrib
       have hfirst : ∑ p ∈ (Finset.univ : Finset (Fin m)).offDiag, (a p.1) ^ 2 =
           ((m - 1 : ℕ) : ℝ) * ∑ k : Fin m, (a k) ^ 2 := by
-        rw [Finset.sum_offDiag, Finset.mul_sum]
+        have hoff_eq : (Finset.univ : Finset (Fin m)).offDiag =
+            ((Finset.univ : Finset (Fin m)) ×ˢ (Finset.univ : Finset (Fin m))).filter (fun p => p.1 ≠ p.2) := by
+          ext p; simp [Finset.mem_offDiag]
+        rw [hoff_eq, Finset.sum_filter, Finset.sum_product, Finset.mul_sum]
         apply Finset.sum_congr rfl; intro i _
-        rw [Finset.sum_filter]
+        rw [← Finset.sum_filter]
         have hfilt : (Finset.univ.filter (fun j : Fin m => i ≠ j)) = Finset.univ.erase i := by
           ext j; simp [Finset.mem_erase, ne_comm]
-        rw [← Finset.sum_filter, hfilt, Finset.sum_const,
-            Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin,
-            nsmul_eq_mul]
+        rw [hfilt, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
+            Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       have hsecond : ∑ p ∈ (Finset.univ : Finset (Fin m)).offDiag, (a p.2) ^ 2 =
           ((m - 1 : ℕ) : ℝ) * ∑ k : Fin m, (a k) ^ 2 := by
         have hswap : ∑ p ∈ (Finset.univ : Finset (Fin m)).offDiag, (a p.2) ^ 2 =
@@ -549,7 +610,8 @@ theorem norm_elemSym_div_choose_le {m r : ℕ} (hr : 2 ≤ r) (hrm : r ≤ m)
           refine Finset.sum_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_ ?_
           · intro p hp; rcases Finset.mem_offDiag.mp hp with ⟨h1, h2, hne⟩
             exact Finset.mem_offDiag.mpr ⟨h2, h1, hne.symm⟩
-          · intro p₁ _ p₂ _ h; ext <;> [exact congrArg Prod.snd h; exact congrArg Prod.fst h]
+          · intro p₁ _ p₂ _ h
+            exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
           · intro p hp; rcases Finset.mem_offDiag.mp hp with ⟨h1, h2, hne⟩
             exact ⟨(p.2, p.1), Finset.mem_offDiag.mpr ⟨h2, h1, hne.symm⟩, rfl⟩
           · intro _ _; rfl
@@ -620,6 +682,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
             ∏ k ∈ Finset.univ.erase j,
               ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)))) := by
   set w : Fin (n - 1) → ℂ := fun k => 1 + d k
+  have hwj' : w j ≠ 0 := hwj
   set c : ℂ := d j / w j
   let g : ℝ → ℂ := fun s => 1 - (s : ℂ) * c
   let F : ℝ → ℂ := fun s =>
@@ -631,10 +694,13 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     intro s
     have hg : HasDerivAt g (-c) s := by
       have hof : HasDerivAt (fun x : ℝ => (x : ℂ)) (1 : ℂ) s := by
-        simpa using (Complex.ofRealCLM.hasDerivAt (x := s))
+        convert Complex.ofRealCLM.hasDerivAt (x := s) using 1
+        simp
       have hmul : HasDerivAt (fun x : ℝ => (x : ℂ) * c) c s := by
-        simpa using hof.mul_const c
-      simpa [g] using (hasDerivAt_const s (1 : ℂ)).sub hmul
+        convert hof.mul_const c using 1
+        ring
+      convert (hasDerivAt_const s (1 : ℂ)).sub hmul using 1
+      ring
     have hterm : ∀ k ∈ Finset.range n,
         HasDerivAt
           (fun x : ℝ => ((-1 : ℂ) ^ k / ((k + 1 : ℕ) : ℂ)) * elemSym (n - 1) w k * (g x) ^ (k + 1))
@@ -642,7 +708,8 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
       intro k _
       have hpow : HasDerivAt (fun x : ℝ => (g x) ^ (k + 1))
           (((k + 1 : ℕ) : ℂ) * (g s) ^ k * (-c)) s := by
-        simpa [Nat.add_sub_cancel] using hg.pow (k + 1)
+        convert hg.pow (k + 1) using 1
+        simp
       have hcm := hpow.const_mul (((-1 : ℂ) ^ k / ((k + 1 : ℕ) : ℂ)) * elemSym (n - 1) w k)
       have hcast_ne : ((k + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
       convert hcm using 1
@@ -656,9 +723,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     ring
   have hcont : Continuous F' := by
     dsimp only [F', g]
-    refine continuous_const.mul (continuous_finset_prod _ (fun k _ => ?_))
-    exact continuous_const.sub (continuous_const.mul
-      (continuous_const.sub (Complex.continuous_ofReal.mul continuous_const)))
+    fun_prop
   have hftc : ∫ s in (0 : ℝ)..1, F' s = F 1 - F 0 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hderiv s) (hcont.intervalIntegrable 0 1)
   -- Evaluate `F 0` and `F 1`:
@@ -681,7 +746,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
       have : (fun i => w i / w j) = (fun i => w i * (w j)⁻¹) := by ext i; rw [div_eq_mul_inv]
       rw [this, elemSym_mul_scale]
     rw [hscale, pow_succ']
-    field_simp [hwj]
+    field_simp [hwj']
   -- Simplify `n * w j * (F 1 - F 0) = quotientResidual n d j`:
   have hres_eq : quotientResidual n d j = (n : ℂ) * w j * (F 1 - F 0) := by
     dsimp only [quotientResidual]
@@ -693,7 +758,7 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
   dsimp only [F', g, c]
   have hfactor : ∀ k : Fin (n - 1),
       1 - w k * (1 - (s : ℂ) * (d j / w j)) =
-        (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / w j) := by
+        (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)) := by
     intro k
     dsimp only [w]
     field_simp [hwj]
@@ -705,10 +770,10 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
   rw [← Finset.mul_prod_erase Finset.univ (fun k => 1 - w k * (1 - (s : ℂ) * (d j / w j))) (Finset.mem_univ j)]
   rw [hfactor_j]
   have hprod_eq : ∏ k ∈ Finset.univ.erase j, (1 - w k * (1 - (s : ℂ) * (d j / w j))) =
-      ∏ k ∈ Finset.univ.erase j, ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / w j)) := by
+      ∏ k ∈ Finset.univ.erase j, ((1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))) := by
     apply Finset.prod_congr rfl; intro k _; exact hfactor k
   rw [hprod_eq]
-  field_simp [hwj]
+  field_simp [hwj']
   ring
 
 /-! ### Part 4: Exact Sum-of-Squares + AM-GM + Antiderivative Bound on `‖Δ_{n,j}(d)‖` -/
@@ -722,18 +787,19 @@ lemma sum_erase_interp_norm_sq {m : ℕ} (d : Fin m → ℂ) (hsum : ∑ k : Fin
         ‖1 + ((1 - s : ℝ) : ℂ) * d j‖ ^ 2 * (∑ k : Fin m, ‖d k‖ ^ 2)) / ‖1 + d j‖ ^ 2 -
       (1 - s) ^ 2 * ‖d j‖ ^ 2 := by
   set wj : ℂ := 1 + d j
+  have hwj' : wj ≠ 0 := hwj
   set a : ℂ := (s : ℂ) * d j
   set b : ℂ := 1 + ((1 - s : ℝ) : ℂ) * d j
   have hrewrite : ∀ k : Fin m,
-      (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / wj) = (a - b * d k) / wj := by
+      (1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j)) = (a - b * d k) / wj := by
     intro k
     dsimp only [a, b, wj]
     push_cast
     field_simp [hwj]
     ring
-  have hkj : ‖(1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / wj)‖ ^ 2 =
+  have hkj : ‖(1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j))‖ ^ 2 =
       (1 - s) ^ 2 * ‖d j‖ ^ 2 := by
-    have : (1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / wj) = -(((1 - s : ℝ) : ℂ) * d j) := by
+    have : (1 - (s : ℂ)) * (-d j) + (s : ℂ) * ((d j - d j) / (1 + d j)) = -(((1 - s : ℝ) : ℂ) * d j) := by
       push_cast; ring
     rw [this, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
   have hfull : ∑ k : Fin m, ‖a - b * d k‖ ^ 2 =
@@ -749,9 +815,9 @@ lemma sum_erase_interp_norm_sq {m : ℕ} (d : Fin m → ℂ) (hsum : ∑ k : Fin
     have hre_zero : ∑ k : Fin m, ((starRingEnd ℂ a * b) * d k).re = 0 := by
       rw [← Complex.re_sum, ← Finset.mul_sum, hsum, mul_zero, Complex.zero_re]
     rw [hre_zero, mul_zero, sub_zero]
-  have hsum_univ : ∑ k : Fin m, ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / wj)‖ ^ 2 =
+  have hsum_univ : ∑ k : Fin m, ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖ ^ 2 =
       ((m : ℝ) * s ^ 2 * ‖d j‖ ^ 2 + ‖b‖ ^ 2 * ∑ k : Fin m, ‖d k‖ ^ 2) / ‖wj‖ ^ 2 := by
-    have h1 : ∑ k : Fin m, ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / wj)‖ ^ 2 =
+    have h1 : ∑ k : Fin m, ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖ ^ 2 =
         (∑ k : Fin m, ‖a - b * d k‖ ^ 2) / ‖wj‖ ^ 2 := by
       rw [Finset.sum_div]
       apply Finset.sum_congr rfl; intro k _
@@ -761,8 +827,9 @@ lemma sum_erase_interp_norm_sq {m : ℕ} (d : Fin m → ℂ) (hsum : ∑ k : Fin
       dsimp only [a]; rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
     rw [ha_norm]; ring
   have herase := Finset.add_sum_erase Finset.univ
-    (fun k : Fin m => ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / wj)‖ ^ 2) (Finset.mem_univ j)
+    (fun k : Fin m => ‖(1 - (s : ℂ)) * (-d k) + (s : ℂ) * ((d j - d k) / (1 + d j))‖ ^ 2) (Finset.mem_univ j)
   rw [hkj] at herase
+  dsimp only [wj, b] at hsum_univ
   linarith
 
 /-- Closed-form polynomial integral:
@@ -783,13 +850,15 @@ theorem integral_one_sub_mul_linear_pow {m : ℕ} (hm : 1 ≤ m) {A B : ℝ} (hA
       HasDerivAt G (((m + 1 : ℕ) : ℝ) * (1 - s) * ((1 - s) * A + s * B) ^ (m - 1)) s := by
     intro s
     have hu : HasDerivAt u D s := by
-      have h1 : HasDerivAt (fun x : ℝ => x * D) D s := by simpa using (hasDerivAt_id s).mul_const D
-      simpa [u] using (hasDerivAt_const s A).add h1
+      have h1 : HasDerivAt (fun x : ℝ => x * D) D s := by
+        convert (hasDerivAt_id s).mul_const D using 1; ring
+      convert (hasDerivAt_const s A).add h1 using 1; ring
     have hpow1 : HasDerivAt (fun x : ℝ => (u x) ^ m) ((m : ℝ) * (u s) ^ (m - 1) * D) s :=
       hu.pow m
     have hpow2 : HasDerivAt (fun x : ℝ => (u x) ^ (m + 1))
         (((m + 1 : ℕ) : ℝ) * (u s) ^ m * D) s := by
-      simpa [Nat.add_sub_cancel] using hu.pow (m + 1)
+      convert hu.pow (m + 1) using 1
+      simp
     have hcomb := ((hpow1.const_mul (B / (m : ℝ))).sub (hpow2.const_mul (1 / ((m + 1 : ℕ) : ℝ)))).const_mul
       (((m + 1 : ℕ) : ℝ) / D ^ 2)
     convert hcomb using 1
@@ -868,7 +937,7 @@ theorem norm_quotientResidual_le {n : ℕ} (hn : 3 ≤ n) (d : Fin (n - 1) → �
       ‖d j‖ ^ 2 *
         (((ρ * B0) ^ n - ρ ^ n - (n : ℝ) * (ρ * B0 - ρ) * ρ ^ (n - 1)) /
           (((n - 1 : ℕ) : ℝ) * (ρ * B0 - ρ) ^ 2)) := by
-  set m : ℕ := n - 1
+  let m : ℕ := n - 1
   have hm2 : 2 ≤ m := by omega
   have h1mρ_pos : 0 < 1 - ρ := by linarith
   have hwj_lb : 1 - ρ ≤ ‖1 + d j‖ := by
