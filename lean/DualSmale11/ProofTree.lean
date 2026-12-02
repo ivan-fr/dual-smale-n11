@@ -102,7 +102,8 @@ private lemma lift_conj_strict_11 {w : Fin 10 → ℂ}
     simp
   rw [hQ] at hj
   have h11 : (11 : ℂ) * starRingEnd ℂ (dualSmaleQuotient 11 w j) =
-      starRingEnd ℂ ((11 : ℂ) * dualSmaleQuotient 11 w j) := by simp
+      starRingEnd ℂ ((11 : ℂ) * dualSmaleQuotient 11 w j) := by
+    rw [map_mul, map_ofNat]
   rw [h11, Complex.norm_conj] at hj
   exact hj
 
@@ -215,8 +216,9 @@ private def liftTailPerm {n k m : ℕ} (hkm : k + (m + 1) = n - 1) (τ : Equiv.P
       simp only [hge, ↓reduceDIte]
       have hsub : (⟨k + (τ ⟨i.val - k, by omega⟩).val - k, by omega⟩ : Fin (m + 1)) =
           τ ⟨i.val - k, by omega⟩ := by ext; simp
+      ext; dsimp only
       rw [hsub, Equiv.symm_apply_apply]
-      ext; dsimp; omega
+      dsimp only; omega
   right_inv i := by
     by_cases hi : i.val < k
     · simp [hi]
@@ -225,8 +227,9 @@ private def liftTailPerm {n k m : ℕ} (hkm : k + (m + 1) = n - 1) (τ : Equiv.P
       simp only [hge, ↓reduceDIte]
       have hsub : (⟨k + (τ.symm ⟨i.val - k, by omega⟩).val - k, by omega⟩ : Fin (m + 1)) =
           τ.symm ⟨i.val - k, by omega⟩ := by ext; simp
+      ext; dsimp only
       rw [hsub, Equiv.apply_symm_apply]
-      ext; dsimp; omega
+      dsimp only; omega
 
 /-- **EXACT `r_cut` RADIAL-CUT & QUADRANT-DROP THEOREM**:
     For any `u : Fin k → ℂ`, `z : Fin (m + 1) → ℂ` with `∀ t, ‖z t‖ ≤ R`, and any `rCut`:
@@ -305,7 +308,8 @@ theorem radial_cut_or_drop_desc {n k m : ℕ} (hkm : k + (m + 1) = n - 1)
           have hσ_ge : ¬ (σ i).val < k := by omega
           have hidx : (⟨(σ i).val - k, by omega⟩ : Fin (m + 1)) = tMax := by
             ext; simp [hσi]
-          simp only [hik1, hik, hσ_ge, ↓reduceDIte, hidx]
+          simp only [Fin.val_cast, hik1, hik, hσ_ge, ↓reduceDIte]
+          exact congrArg z hidx.symm
         · have hik1 : ¬ i.val < k + 1 := by omega
           have hσi : (σ i).val = k + (τ ⟨i.val - k, by omega⟩).val := by
             simp [σ, liftTailPerm, hik]
@@ -314,7 +318,9 @@ theorem radial_cut_or_drop_desc {n k m : ℕ} (hkm : k + (m + 1) = n - 1)
             ext; simp [hσi]
           have hsucc : (⟨i.val - (k + 1), by omega⟩ : Fin m).succ = ⟨i.val - k, by omega⟩ := by
             ext; simp; omega
-          simp only [hik1, hσ_ge, ↓reduceDIte, hidx, z', hsucc]
+          simp only [Fin.val_cast, hik1, hσ_ge, ↓reduceDIte]
+          dsimp only [z']
+          rw [hsucc, hidx]
     refine ⟨σ j, ?_⟩
     rw [happ_eq, dualSmaleQuotient_comp_equiv (n := n) (appendInvCrits hkm u z) σ j] at hj
     exact hj
@@ -514,9 +520,9 @@ theorem of_rcut_drop {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10}
         exact hz'_le_w t'
     · intro hreq
       rcases hout hreq with ⟨i, hi⟩ | hz_out
-      · left; refine ⟨⟨i.val, by omega⟩, ?_⟩; simp [snocVec, i.isLt, hi]
+      · left; refine ⟨⟨i.val, by omega⟩, ?_⟩; simp only [snocVec, i.isLt, ↓reduceDIte]; exact hi
       · rcases hout_pres hz_out with hmax_out | ⟨t', ht'⟩
-        · left; refine ⟨⟨k, by omega⟩, ?_⟩; simp [snocVec, hmax_out]
+        · left; refine ⟨⟨k, by omega⟩, ?_⟩; simp only [snocVec, lt_irrefl, ↓reduceDIte]; exact hmax_out
         · right; exact ⟨t', ht'⟩
     · intro hreq _
       have hk0 : 0 < k := hreqW1_k hreq
@@ -527,7 +533,7 @@ theorem of_rcut_drop {k m : ℕ} {hkm : (k + 1) + (m + 1) = 10}
     Direct pure-kernel bridge to `kvar_gws_combo_of_center_and_perturbation`. -/
 theorem of_gws_combo {k m : ℕ} {hkm : (k + 1) + m = 10}
     {boxes : Fin k → PolarBox} {R : ℝ} {ordFrom : ℕ} {reqOut reqW1 : Bool}
-    (hR : 0 < R)
+    (hm : 1 ≤ m) (hR : 0 < R)
     (w : Fin (k + 1) → ℂ) (hw_sum : ∑ i : Fin (k + 1), ‖w i‖ = 1)
     (P0 : ℂ[X]) (E : ℝ)
     (hP0_gt : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → 1 + E < ‖P0.eval ζ‖)
@@ -538,7 +544,7 @@ theorem of_gws_combo {k m : ℕ} {hkm : (k + 1) + m = 10}
         - P0.eval ζ‖ ≤ E) :
     BoxNodeClosed hkm boxes R ordFrom reqOut reqW1 := by
   intro v z hv hz _ _ _ _
-  exact kvar_gws_combo_of_center_and_perturbation (n := 11) (by omega) hkm hR
+  exact kvar_gws_combo_of_center_and_perturbation (n := 11) (by omega) hkm hm hR
     (prependOne v) z hz w hw_sum P0 E hP0_gt (fun ζ hζ => hpert v ζ hv hζ)
 
 /-- **Rule 9 (Exterior Laguerre Polar + Gauss-Lucas Schur-Cohn-Fujiwara SOS Leaf)**:
@@ -580,30 +586,30 @@ end BoxNodeClosed
 
 /-- Helper to split a `Fin 10 → ℂ` with `w 0 = 1` into `v : Fin 1 → ℂ` and `z : Fin 8 → ℂ`. -/
 private lemma eq_append_1_8 (w : Fin 10 → ℂ) (hw0 : w 0 = 1) :
-    w = appendInvCrits (show (1 + 1) + 8 = 10 by omega)
+    w = appendInvCrits (n := 11) (show (1 + 1) + 8 = 10 by omega)
           (prependOne (fun _ : Fin 1 => w 1)) (fun t : Fin 8 => w ⟨t.val + 2, by omega⟩) := by
   funext i
   unfold appendInvCrits finAppend prependOne
   by_cases h0 : i.val = 0
   · have hi : i = 0 := Fin.ext h0
-    subst hi; simpa using hw0
+    subst hi; simpa [Fin.val_cast] using hw0
   · by_cases h2 : i.val < 2
     · have hi : i = 1 := Fin.ext (by omega)
-      subst hi; simp
-    · simp only [h2, ↓reduceDIte]
+      subst hi; simp [Fin.val_cast]
+    · simp only [Fin.val_cast, h2, ↓reduceDIte]
       congr 1; ext; dsimp; omega
 
 /-- Helper to split a `Fin 10 → ℂ` with `w 0 = 1` into `v : Fin 0 → ℂ` and `z : Fin 9 → ℂ`. -/
 private lemma eq_append_0_9 (w : Fin 10 → ℂ) (hw0 : w 0 = 1) :
-    w = appendInvCrits (show (0 + 1) + 9 = 10 by omega)
+    w = appendInvCrits (n := 11) (show (0 + 1) + 9 = 10 by omega)
           (prependOne (Fin.elim0 : Fin 0 → ℂ)) (fun t : Fin 9 => w ⟨t.val + 1, by omega⟩) := by
   funext i
   unfold appendInvCrits finAppend prependOne
   by_cases h0 : i.val = 0
   · have hi : i = 0 := Fin.ext h0
-    subst hi; simpa using hw0
+    subst hi; simpa [Fin.val_cast] using hw0
   · have h1 : ¬ i.val < 1 := by omega
-    simp only [h1, ↓reduceDIte]
+    simp only [Fin.val_cast, h1, ↓reduceDIte]
     congr 1; ext; dsimp; omega
 
 /-- **END-TO-END DEGREE-11 MASTER ASSEMBLY THEOREM (ORDERING C)**:
