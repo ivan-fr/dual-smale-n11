@@ -293,6 +293,7 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
   have hsum_w2 : ∑ j : Fin m, ‖1 + d j‖ ^ 2 = (m : ℝ) + V := by
     simp_rw [hnorm2_term, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one, ← Finset.mul_sum, hsum_re, mul_zero, add_zero]
+    rfl
   have hsum_w4 : ∑ j : Fin m, ‖1 + d j‖ ^ 4 = (m : ℝ) + 2 * V + Q4 := by
     have h4 : ∀ j : Fin m,
         ‖1 + d j‖ ^ 4 = 1 + 4 * (d j).re + 2 * ‖d j‖ ^ 2 + (2 * (d j).re + ‖d j‖ ^ 2) ^ 2 := by
@@ -302,6 +303,7 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
       rw [hsq, h2]; ring
     simp_rw [h4, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, mul_one, ← Finset.mul_sum, hsum_re, mul_zero, add_zero]
+    rfl
   -- Bounds on `C := centralConst n d`:
   set C : ℂ := centralConst n d
   rcases centralConst_decomp (by omega) d hsum (le_of_lt hρ_pos) hρ_lt hd with ⟨Tc, hC_eq, hTc_le⟩
@@ -358,7 +360,9 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
       rw [Complex.add_re, Complex.neg_re, hcast, Complex.div_ofReal_re, hS2_re]
     have hTc_re : -‖Tc‖ ≤ Tc.re := by linarith [(abs_le.mp (Complex.abs_re_le_norm Tc)).1]
     have hZ_sq : 0 ≤ ‖Z‖ ^ 2 := sq_nonneg _
-    nlinarith [hnormZ, hZ_re, hTc_re, hTc_αC, hZ_sq]
+    have hdiv_eq : 2 * ((Sx - Sy) / ((m : ℝ) * ((m - 1 : ℕ) : ℝ))) =
+        2 * (Sx - Sy) / ((m : ℝ) * ((m - 1 : ℕ) : ℝ)) := by ring
+    linarith only [hnormZ, hZ_re, hTc_re, hTc_αC, hZ_sq, hdiv_eq]
   -- Pointwise lower bound `c_lb ≤ ‖C‖ ^ 2`:
   set c_lb : ℝ := 1 - ((2 : ℝ) / ((m - 1 : ℕ) : ℝ) + 2 * αC) * ρ ^ 2
   have hc_lb_nn : 0 ≤ c_lb := by rwa [hm2_eq] at hclb_nn
@@ -572,11 +576,11 @@ theorem centered_dichotomy_of_curvature {n : ℕ} (hn : 2 ≤ n)
   by_cases hconst : ∀ j : Fin m, w j = w ⟨0, by omega⟩
   · exact Or.inr hconst
   · left
-    push_neg at hconst
+    push Not at hconst
     rcases hconst with ⟨j₀, hj₀⟩
     have hd_nz : ∃ j : Fin m, d j ≠ 0 := by
       by_contra hall
-      push_neg at hall
+      push Not at hall
       have h0 := hall ⟨0, by omega⟩
       have hj := hall j₀
       have h1 : w ⟨0, by omega⟩ = wbar := by
@@ -593,7 +597,7 @@ theorem centered_dichotomy_of_curvature {n : ℕ} (hn : 2 ≤ n)
       simp_rw [hQ_eq] at hcurv'
       exact lt_of_lt_of_le (mul_pos hμ hV_pos) hcurv'
     by_contra hall_le
-    push_neg at hall_le
+    push Not at hall_le
     have hsum_le : ∑ j : Fin m,
         ‖1 + d j‖ ^ 2 * (‖(n : ℂ) * dualSmaleQuotient n w j‖ ^ 2 - 1) ≤ 0 := by
       apply Finset.sum_nonpos; intro j _
@@ -623,7 +627,8 @@ theorem all_n_centered_local_ball {n : ℕ} (hn : 5 ≤ n) (w : Fin (n - 1) → 
   have hm2_real : (2 : ℝ) ≤ ((n - 3 : ℕ) : ℝ) := by exact_mod_cast (show 2 ≤ n - 3 by omega)
   have h1_div_m1 : (1 : ℝ) / ((n - 2 : ℕ) : ℝ) ≤ 1 / 3 := by
     rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
-  have h2_div_m1 : (2 : ℝ) / ((n - 2 : ℕ) : ℝ) ≤ 2 / 3 := by linarith
+  have h2_div_m1 : (2 : ℝ) / ((n - 2 : ℕ) : ℝ) ≤ 2 / 3 := by
+    rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
   refine master_weighted_L2_centered_lower_bound hn d hsum
     (ρ := 1 / 4) (B0 := 20 / 9) (t := 1 / 5) (αC := 1 / 6)
     (εD := (5 / 9 : ℝ) ^ 5 / (4 * (11 / 36 : ℝ) ^ 2)) (μ := 1 / 30)
@@ -644,7 +649,10 @@ theorem all_n_centered_local_ball {n : ℕ} (hn : 5 ≤ n) (w : Fin (n - 1) → 
     rw [hnm_eq]
     have hpos_coeff : 0 ≤ (1 + s * ((1 / 4 : ℝ) / (1 - 1 / 4))) ^ 2 +
         s ^ 2 / (1 - (1 / 4 : ℝ)) ^ 2 - (1 - s) ^ 2 := by
-      nlinarith
+      have heq : (1 + s * ((1 / 4 : ℝ) / (1 - 1 / 4))) ^ 2 +
+          s ^ 2 / (1 - (1 / 4 : ℝ)) ^ 2 - (1 - s) ^ 2 =
+          (8 / 3 : ℝ) * s + (8 / 9 : ℝ) * s ^ 2 := by ring
+      rw [heq]; nlinarith
     have hstep1 :
         (1 + 1 / ((n - 2 : ℕ) : ℝ)) * (1 + s * ((1 / 4 : ℝ) / (1 - 1 / 4))) ^ 2 +
           (1 + 1 / ((n - 2 : ℕ) : ℝ)) * s ^ 2 / (1 - (1 / 4 : ℝ)) ^ 2 -
@@ -743,8 +751,8 @@ theorem degree11_centered_local_ball (w : Fin 10 → ℂ)
         (((11 - 1 : ℕ) : ℝ) / ((11 - 2 : ℕ) : ℝ) * (1 + s * ((9 / 25 : ℝ) / (1 - 9 / 25))) ^ 2 +
           ((11 - 1 : ℕ) : ℝ) / ((11 - 2 : ℕ) : ℝ) * s ^ 2 / (1 - (9 / 25 : ℝ)) ^ 2 -
           (1 : ℝ) / ((11 - 2 : ℕ) : ℝ) * (1 - s) ^ 2) =
-        s * ((119 / 96 : ℝ) - (27157 / 23040 : ℝ) * s) := by norm_num; ring
-    nlinarith
+        s * ((175 / 144 : ℝ) - (1175 / 1024 : ℝ) * s) := by norm_num; ring
+    nlinarith only [hdiff, hs0, hs1]
   · norm_num
   · norm_num
   · norm_num
@@ -786,7 +794,8 @@ theorem degree11_stage0_unit_disk_ball (w : Fin 10 → ℂ)
     ring
   have hzbar_norm : ‖zbar‖ ≤ 9 / 50 := by
     dsimp only [zbar, tupleMean]
-    rw [norm_div, Complex.norm_ofNat]
+    rw [norm_div, Complex.norm_natCast]
+    norm_num
     have hsum_erase : ∑ k : Fin 10, z k = ∑ k ∈ (Finset.univ : Finset (Fin 10)).erase 0, z k := by
       rw [← Finset.add_sum_erase Finset.univ z (Finset.mem_univ 0), hz0, zero_add]
     rw [hsum_erase]
@@ -874,20 +883,27 @@ theorem degree11_stage0_unit_disk_ball (w : Fin 10 → ℂ)
       have h100_le : 100 * ‖zbar - z j‖ ^ 2 ≤ (9 / 25 : ℝ) ^ 2 * (100 * ‖tupleMean 10 w‖ ^ 2) := by
         rw [h10_lhs, h10_rhs]
         have hyb : (9 * y - 8 * b) ^ 2 ≤ 153 * y ^ 2 + 136 * b ^ 2 := by
-          nlinarith [sq_nonneg (y + b)]
+          nlinarith only [sq_nonneg (y + b)]
         have hxa : (9 * x - 8 * a) ^ 2 ≤ 81 * x ^ 2 + 64 * a ^ 2 := by
-          nlinarith [mul_nonneg hx_nn hzavg_re_nn]
+          nlinarith only [mul_nonneg hx_nn hzavg_re_nn]
         have hcs : (x + 8 * a) ^ 2 ≤ 65 * (x ^ 2 + a ^ 2) := by
-          nlinarith [sq_nonneg (8 * x - a)]
+          nlinarith only [sq_nonneg (8 * x - a)]
         set u : ℝ := x + 8 * a
+        have hu_eq : 10 - x - 8 * a = 10 - u := by dsimp only [u]; ring
+        rw [hu_eq]
         have hquad_u :
             289 * (1 / 5 : ℝ) ^ 2 - (72 / 65 : ℝ) * u ^ 2 ≤ (9 / 25 : ℝ) ^ 2 * (10 - u) ^ 2 := by
           have hid :
               (9 / 25 : ℝ) ^ 2 * (10 - u) ^ 2 - (289 * (1 / 5 : ℝ) ^ 2 - (72 / 65 : ℝ) * u ^ 2) =
-              (50265 / 40625 : ℝ) * (u - 1053 / 10053) ^ 2 + 1187 / 27925 := by ring
-          nlinarith [sq_nonneg (u - 1053 / 10053)]
-        nlinarith [sq_nonneg (y + 8 * b)]
-      nlinarith [norm_nonneg (zbar - z j), norm_nonneg (tupleMean 10 w)]
+              (10053 / 8125 : ℝ) * (u - 1170 / 1117) ^ 2 + 1187 / 27925 := by ring
+          nlinarith only [hid, sq_nonneg (u - 1170 / 1117)]
+        have hlhs_ub : (9 * x - 8 * a) ^ 2 + (9 * y - 8 * b) ^ 2 ≤
+            289 * (1 / 5 : ℝ) ^ 2 - 72 * (x ^ 2 + a ^ 2) := by
+          linarith only [hyb, hxa, hsq_xy, hsq_ab]
+        have hcs_scaled : (72 / 65 : ℝ) * u ^ 2 ≤ 72 * (x ^ 2 + a ^ 2) := by
+          dsimp only [u]; linarith only [hcs]
+        linarith only [hlhs_ub, hcs_scaled, hquad_u, sq_nonneg (y + 8 * b)]
+      nlinarith only [h100_le, norm_nonneg (zbar - z j), norm_nonneg (tupleMean 10 w)]
   rcases degree11_centered_local_ball w hmean_ne hcentered with hstrict | hconst
   · exact Or.inl hstrict
   · right; intro j; rw [hconst j, hw0]
@@ -909,7 +925,8 @@ theorem degree11_unrestricted_disk_ball (w : Fin 10 → ℂ)
     ring
   have hzbar_le : ‖zbar‖ ≤ 1 / 6 := by
     dsimp only [zbar, tupleMean]
-    rw [norm_div, Complex.norm_ofNat]
+    rw [norm_div, Complex.norm_natCast]
+    norm_num
     have hle : ‖∑ k : Fin 10, z k‖ ≤ 10 * (1 / 6 : ℝ) := by
       calc ‖∑ k : Fin 10, z k‖ ≤ ∑ k : Fin 10, ‖z k‖ := norm_sum_le _ _
         _ ≤ ∑ _k : Fin 10, (1 / 6 : ℝ) := Finset.sum_le_sum (fun k _ => hz_le k)
