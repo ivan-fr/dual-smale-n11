@@ -1237,10 +1237,8 @@ theorem box_weighted_young_cauchy_lower_bound {K : ℕ}
         2 * (η * (∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx) - (∑ idx : Fin (K + 1), g idx) ^ 2) := by
       simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib,
         ← Finset.sum_mul, ← Finset.mul_sum]
-      change η * (∑ i : Fin (K + 1), (g i) ^ 2 / β i) -
-          (∑ i : Fin (K + 1), 2 * g i) * (∑ j : Fin (K + 1), g j) +
-          η * (∑ j : Fin (K + 1), (g j) ^ 2 / β j) = _
-      rw [← Finset.mul_sum]
+      rw [← Finset.sum_mul, ← Finset.sum_mul, ← Finset.mul_sum]
+      dsimp only [η]
       ring
     linarith
   have hy_sq : ‖y‖ ^ 2 ≤ η * ∑ idx : Fin (K + 1), (g idx) ^ 2 / β idx := by
