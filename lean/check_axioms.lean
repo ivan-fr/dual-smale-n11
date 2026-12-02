@@ -22,3 +22,11 @@ import DualSmale11
 #print axioms DualSmale11.dual_smale_11_reduce_to_outside_stage0
 #print axioms DualSmale11.dual_smale_11_reduce_to_modulus_sorted
 #print axioms DualSmale11.dual_smale_11_reduce_to_max_dist1
+#print axioms DualSmale11.gauss_lucas_unitDisk
+#print axioms DualSmale11.gauss_lucas_iter_unitDisk
+#print axioms DualSmale11.schurFujiwaraPolyForm_mul_X_sub_C
+#print axioms DualSmale11.schurFujiwaraForm_nonneg_of_roots_le_one
+#print axioms DualSmale11.schurFujiwara_deriv_nonneg
+#print axioms DualSmale11.kvar_schur_fujiwara_sos_exceeds_one
+#print axioms DualSmale11.box_young_cauchy_lower_bound
+#print axioms DualSmale11.kvar_schur_fujiwara_sos_box_exceeds_one
