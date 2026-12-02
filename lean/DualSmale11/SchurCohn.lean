@@ -150,12 +150,21 @@ theorem schur_cohn_step {d : ℕ} (a : Fin (d + 2) → ℂ)
   let TP : ℂ → ℂ := evalCoeffVec (schurCohnNext a)
   have hTP_eq : ∀ z : ℂ, TP z = starRingEnd ℂ (a 0) * P z - a (Fin.last (d + 1)) * Pstar z := by
     intro z
-    dsimp only [TP, P, Pstar, evalCoeffVec, schurCohnNext]
-    conv_rhs => rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-    have hlast_rev : (Fin.last (d + 1)).rev = 0 := Fin.rev_last (d + 1)
-    have hcast_rev : ∀ k : Fin (d + 1), k.castSucc.rev = k.rev.succ := by
-      intro k; ext; simp [Fin.val_rev]; omega
-    simp_rw [hlast_rev, hcast_rev, Fin.val_castSucc, Fin.val_last]
+    have hP_split : P z = (∑ i : Fin (d + 1), a i.castSucc * z ^ (i : ℕ)) +
+        a (Fin.last (d + 1)) * z ^ (d + 1) := by
+      dsimp only [P, evalCoeffVec]
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_castSucc, Fin.val_last]
+    have hPs_split : Pstar z = (∑ i : Fin (d + 1), starRingEnd ℂ (a i.rev.succ) * z ^ (i : ℕ)) +
+        starRingEnd ℂ (a 0) * z ^ (d + 1) := by
+      dsimp only [Pstar]
+      rw [Fin.sum_univ_castSucc]
+      have hlast_rev : (Fin.last (d + 1)).rev = 0 := Fin.rev_last (d + 1)
+      have hcast_rev : ∀ k : Fin (d + 1), k.castSucc.rev = k.rev.succ := by
+        intro k; ext; simp [Fin.val_rev]; omega
+      simp_rw [hlast_rev, hcast_rev, Fin.val_castSucc, Fin.val_last]
+    rw [hP_split, hPs_split]
+    dsimp only [TP, evalCoeffVec, schurCohnNext]
     rw [mul_add, mul_add, Finset.mul_sum, Finset.mul_sum]
     have hkill : starRingEnd ℂ (a 0) * (a (Fin.last (d + 1)) * z ^ (d + 1)) -
         a (Fin.last (d + 1)) * (starRingEnd ℂ (a 0) * z ^ (d + 1)) = 0 := by ring

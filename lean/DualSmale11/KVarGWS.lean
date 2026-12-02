@@ -59,20 +59,34 @@ lemma elemSym_cast {a b : ℕ} (h : a = b) (v : Fin b → ℂ) (d : ℕ) :
     elemSym a (fun i => v (i.cast h)) d = elemSym b v d := by
   subst h; rfl
 
-/-- Exact elementary symmetric splitting identity for concatenated tuples `Fin.append u z`:
+/-- Direct tuple concatenation `u ‖ z : Fin (k + m) → ℂ`. -/
+def finAppend {k m : ℕ} (u : Fin k → ℂ) (z : Fin m → ℂ) : Fin (k + m) → ℂ :=
+  fun i => if h : (i : ℕ) < k then u ⟨i.val, h⟩ else z ⟨i.val - k, by omega⟩
+
+lemma finAppend_castAdd {k m : ℕ} (u : Fin k → ℂ) (z : Fin m → ℂ) (i : Fin k) :
+    finAppend u z (Fin.castAdd m i) = u i := by
+  unfold finAppend
+  simp [i.isLt]
+
+lemma finAppend_natAdd {k m : ℕ} (u : Fin k → ℂ) (z : Fin m → ℂ) (j : Fin m) :
+    finAppend u z (Fin.natAdd k j) = z j := by
+  unfold finAppend
+  have hnot : ¬ (k + j.val < k) := by omega
+  simp [hnot]
+
+/-- Exact elementary symmetric splitting identity for concatenated tuples `finAppend u z`:
     `e_d(u ‖ z) = ∑_{r=0}^d e_{d - r}(u) * e_r(z)`. -/
 theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m → ℂ) (d : ℕ),
-    elemSym (k + m) (Fin.append u z) d =
+    elemSym (k + m) (finAppend u z) d =
       ∑ r ∈ Finset.range (d + 1), elemSym k u (d - r) * elemSym m z r := by
   intro m
   induction m with
   | zero =>
     intro u z d
-    have happ : (Fin.append u z : Fin (k + 0) → ℂ) = u := by
+    have happ : (finAppend u z : Fin (k + 0) → ℂ) = u := by
       ext i
-      change Fin.addCases u z i = u i
-      rw [show i = Fin.castAdd 0 i by ext; rfl]
-      exact Fin.addCases_left i
+      unfold finAppend
+      simp [i.isLt]
     rw [happ, Finset.sum_range_succ']
     simp only [Nat.sub_zero, elemSym_zero_right, mul_one]
     have hrest : ∑ r ∈ Finset.range d, elemSym k u (d - (r + 1)) * elemSym 0 z (r + 1) = 0 := by
@@ -85,31 +99,19 @@ theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m 
       simp only [Finset.sum_range_one, Nat.sub_zero, elemSym_zero_right, mul_one]
     | succ d =>
       set z' : Fin m → ℂ := fun i => z i.castSucc
-      have hcast_app : (fun i : Fin (k + m) => Fin.append u z i.castSucc) = Fin.append u z' := by
+      have hcast_app : (fun i : Fin (k + m) => finAppend u z i.castSucc) = finAppend u z' := by
         ext i
+        unfold finAppend
         by_cases hik : (i : ℕ) < k
-        · have hi1 : i = Fin.castAdd m ⟨i.val, hik⟩ := by ext; rfl
-          have hi2 : i.castSucc = Fin.castAdd (m + 1) ⟨i.val, hik⟩ := by ext; rfl
-          rw [hi1, hi2]
-          change Fin.addCases u z (Fin.castAdd (m + 1) ⟨i.val, hik⟩) =
-            Fin.addCases u z' (Fin.castAdd m ⟨i.val, hik⟩)
-          rw [Fin.addCases_left, Fin.addCases_left]
-        · have hge : k ≤ (i : ℕ) := Nat.le_of_not_lt hik
-          have hsub_lt : (i : ℕ) - k < m := by omega
-          have hi1 : i = Fin.natAdd k ⟨(i : ℕ) - k, hsub_lt⟩ := by ext; simp; omega
-          have hi2 : i.castSucc = Fin.natAdd k (⟨(i : ℕ) - k, hsub_lt⟩ : Fin m).castSucc := by
-            ext; simp; omega
-          rw [hi1, hi2]
-          change Fin.addCases u z (Fin.natAdd k _) = Fin.addCases u z' (Fin.natAdd k _)
-          rw [Fin.addCases_right, Fin.addCases_right]
-          rfl
-      have hlast_app : Fin.append u z (Fin.last (k + m)) = z (Fin.last m) := by
-        have hlast_eq : (Fin.last (k + m) : Fin (k + (m + 1))) = Fin.natAdd k (Fin.last m) := by
-          ext; simp
-        rw [hlast_eq]
-        exact Fin.addCases_right (Fin.last m)
-      change elemSym (k + m) (fun i => Fin.append u z i.castSucc) (d + 1) +
-          Fin.append u z (Fin.last (k + m)) * elemSym (k + m) (fun i => Fin.append u z i.castSucc) d = _
+        · simp [hik]
+        · simp [hik, z']
+      have hlast_app : finAppend u z (Fin.last (k + m)) = z (Fin.last m) := by
+        unfold finAppend
+        have hnot : ¬ (k + m < k) := by omega
+        simp [hnot]
+        congr 1; ext; simp
+      change elemSym (k + m) (fun i => finAppend u z i.castSucc) (d + 1) +
+          finAppend u z (Fin.last (k + m)) * elemSym (k + m) (fun i => finAppend u z i.castSucc) d = _
       rw [hcast_app, hlast_app, ih u z' (d + 1), ih u z' d]
       rw [Finset.sum_range_succ' (fun r => elemSym k u (d + 1 - r) * elemSym m z' r) (d + 1)]
       rw [Finset.sum_range_succ' (fun r => elemSym k u (d + 1 - r) * elemSym (m + 1) z r) (d + 1)]
@@ -133,7 +135,7 @@ theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m 
 /-- Concatenate `k` fixed inverse critical points `u` and `m` free points `z` into `Fin (n - 1)`. -/
 def appendInvCrits {n k m : ℕ} (hkm : k + m = n - 1) (u : Fin k → ℂ) (z : Fin m → ℂ) :
     Fin (n - 1) → ℂ :=
-  fun t => Fin.append u z (t.cast hkm.symm)
+  fun t => finAppend u z (t.cast hkm.symm)
 
 /-- Exact symmetric-multiaffine coefficient `c_{i, r}(u)` of `n * Q_i(u ‖ z)` for slot `i : Fin k`
     and degree `r` in the `m` free variables `z`. -/
@@ -153,7 +155,7 @@ theorem dualSmaleQuotient_append_eq_symMultiaffine {n k m : ℕ} (hn : 2 ≤ n) 
     unfold appendInvCrits
     have hc : ((Fin.castAdd m i).cast hkm).cast hkm.symm = Fin.castAdd m i := by ext; rfl
     rw [hc]
-    exact Fin.addCases_left i
+    exact finAppend_castAdd u z i
   unfold dualSmaleQuotient symMultiaffine
   rw [Finset.mul_sum]
   have hratio : ∀ d : ℕ,
@@ -163,18 +165,12 @@ theorem dualSmaleQuotient_append_eq_symMultiaffine {n k m : ℕ} (hn : 2 ≤ n) 
     intro d
     rw [hval_i]
     have hfun : (fun j : Fin (n - 1) => appendInvCrits hkm u z j / u i) =
-        fun j => (Fin.append (fun a => u a / u i) (fun b => z b / u i)) (j.cast hkm.symm) := by
+        fun j => (finAppend (fun a => u a / u i) (fun b => z b / u i)) (j.cast hkm.symm) := by
       ext j
-      unfold appendInvCrits
-      set x : Fin (k + m) := j.cast hkm.symm
-      by_cases hx : (x : ℕ) < k
-      · have hx_eq : x = Fin.castAdd m ⟨x.val, hx⟩ := by ext; rfl
-        rw [hx_eq]; change Fin.addCases u z (Fin.castAdd m _) / u i = Fin.addCases _ _ (Fin.castAdd m _)
-        rw [Fin.addCases_left, Fin.addCases_left]
-      · have hsub_lt : (x : ℕ) - k < m := by omega
-        have hx_eq : x = Fin.natAdd k ⟨(x : ℕ) - k, hsub_lt⟩ := by ext; simp; omega
-        rw [hx_eq]; change Fin.addCases u z (Fin.natAdd k _) / u i = Fin.addCases _ _ (Fin.natAdd k _)
-        rw [Fin.addCases_right, Fin.addCases_right]
+      unfold appendInvCrits finAppend
+      by_cases hx : (j : ℕ) < k
+      · simp [hx]
+      · simp [hx]
     rw [hfun, elemSym_cast hkm.symm, elemSym_append]
     apply Finset.sum_congr rfl; intro r _
     congr 1
@@ -210,9 +206,10 @@ theorem dualSmaleQuotient_append_eq_symMultiaffine {n k m : ℕ} (hn : 2 ≤ n) 
         symm
         apply Finset.sum_subset (Finset.filter_subset _ _)
         intro r hr hnot
-        simp only [Finset.mem_filter, not_and, not_le] at hnot
         by_cases hrm : r ≤ m
-        · have hdk : k < d - r := hnot hr hrm
+        · have hdk : k < d - r := by
+            by_contra hle
+            exact hnot (Finset.mem_filter.mpr ⟨hr, hrm, Nat.le_of_not_lt hle⟩)
           rw [elemSym_eq_zero_of_lt k _ (d - r) hdk, zero_mul, mul_zero, mul_zero]
         · have hmr : m < r := Nat.lt_of_not_ge hrm
           rw [elemSym_eq_zero_of_lt m z r hmr, zero_div, mul_zero, mul_zero, mul_zero]
