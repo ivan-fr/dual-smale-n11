@@ -698,7 +698,8 @@ theorem exact_factorization_integral {n : ℕ} (hn : 2 ≤ n) (d : Fin (n - 1) �
     have hg : HasDerivAt g (-c) s := by
       have hof : HasDerivAt (fun x : ℝ => (x : ℂ)) (1 : ℂ) s := by
         convert Complex.ofRealCLM.hasDerivAt (x := s) using 1
-        ext x; rfl
+        · ext x; rfl
+        · simp [Complex.ofRealCLM_apply]
       have hmul : HasDerivAt (fun x : ℝ => (x : ℂ) * c) c s := by
         convert hof.mul_const c using 1
         ring
