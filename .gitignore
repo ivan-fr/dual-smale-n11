@@ -3,3 +3,11 @@ lean/axioms.log
 .DS_Store
 __pycache__/
 *.pyc
+
+# Proprietary local discovery/search engines & private experiments (NEVER publish)
+rust/
+engine/
+private/
+search/
+scratch/
+*.local.*
