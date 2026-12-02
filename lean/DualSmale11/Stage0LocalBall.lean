@@ -376,10 +376,10 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
         _ = (2 / ((m - 1 : ℕ) : ℝ)) * ρ ^ 2 := by
             field_simp [ne_of_gt hm_pos, ne_of_gt hm1_pos]
     have hterm2 : 2 * αC * (V / (m : ℝ)) ≤ 2 * αC * ρ ^ 2 := by
-      have hV_div : V / (m : ℝ) ≤ ρ ^ 2 := by rw [div_le_iff₀ hm_pos]; linarith
-      nlinarith
+      have hV_div : V / (m : ℝ) ≤ ρ ^ 2 := by rw [div_le_iff₀ hm_pos]; linarith only [hV_le]
+      exact mul_le_mul_of_nonneg_left hV_div (by linarith only [hαC_nn])
     dsimp only [c_lb]
-    linarith [hC_sq_lb, hterm1, hterm2]
+    linarith only [hC_sq_lb, hterm1, hterm2]
   -- Bound the residual error term `2 * ‖C‖ * ∑ ‖1 + d j‖ ^ 3 * ‖Δ_j‖`:
   have hres_sum :
       ∑ j : Fin m, 2 * ‖C‖ * ‖1 + d j‖ ^ 3 * ‖quotientResidual n d j‖ ≤
@@ -435,10 +435,15 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
       have hQ_lb : ‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ ≤
           ‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 := by
         rw [hQ_eq, hsq_exp, hA_norm]
-        nlinarith [sq_nonneg ‖Δ‖]
+        nlinarith only [hcross, hA_norm, sq_nonneg ‖Δ‖]
       have hw2_nn : 0 ≤ ‖1 + d j‖ ^ 2 := sq_nonneg _
-      nlinarith [mul_le_mul_of_nonneg_left (show ‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ - 1 ≤
-          ‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 - 1 by linarith) hw2_nn]
+      have hmul := mul_le_mul_of_nonneg_left
+        (show ‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ - 1 ≤
+          ‖(n : ℂ) * dualSmaleQuotient n (fun k => 1 + d k) j‖ ^ 2 - 1 by linarith only [hQ_lb]) hw2_nn
+      have hlhs_ring :
+          ‖1 + d j‖ ^ 2 * (‖1 + d j‖ ^ 2 * ‖C‖ ^ 2 - 2 * ‖1 + d j‖ * ‖C‖ * ‖Δ‖ - 1) =
+          ‖C‖ ^ 2 * ‖1 + d j‖ ^ 4 - ‖1 + d j‖ ^ 2 - 2 * ‖C‖ * ‖1 + d j‖ ^ 3 * ‖Δ‖ := by ring
+      linarith only [hmul, hlhs_ring]
     have hsum_pt := Finset.sum_le_sum (fun j (_ : j ∈ Finset.univ) => hpt j)
     simp only [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum_pt
     rw [hsum_w4, hsum_w2] at hsum_pt
@@ -453,9 +458,12 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
       rw [Finset.mul_sum]
       apply Finset.sum_le_sum; intro j _
       have h2 : ‖d j‖ ^ 2 ≤ ρ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hd j) 2
-      nlinarith [sq_nonneg ‖d j‖]
-    have ht_div_nn : 0 ≤ t / (1 - t) := div_nonneg ht0 (by linarith)
-    nlinarith
+      nlinarith only [h2, sq_nonneg ‖d j‖]
+    have ht_div_nn : 0 ≤ t / (1 - t) := div_nonneg ht0 (by linarith only [ht1])
+    have hscaled := mul_le_mul_of_nonneg_left h4_le ht_div_nn
+    have hSx_eq : (∑ x : Fin m, (d x).re ^ 2) = Sx := rfl
+    rw [hSx_eq] at hsum4
+    linarith only [hsum4, hscaled]
   -- Bound `(‖C‖ ^ 2 - 1) * (m + 2 * V)`:
   have hm2V_lb : (m : ℝ) ≤ (m : ℝ) + 2 * V := by linarith
   have hm2V_ub : (m : ℝ) + 2 * V ≤ (m : ℝ) * (1 + 2 * ρ ^ 2) := by linarith
@@ -499,7 +507,7 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
         -(2 * Sx / ((m : ℝ) * ((m - 1 : ℕ) : ℝ))) * ((m : ℝ) + 2 * V) +
         (2 * Sy / ((m : ℝ) * ((m - 1 : ℕ) : ℝ))) * ((m : ℝ) + 2 * V) -
         (2 * αC * (V / (m : ℝ))) * ((m : ℝ) + 2 * V) := by ring
-    linarith
+    linarith only [h1, hSx_part, hSy_part, hα_part, hsplit_lhs]
   -- Combine all bounds:
   have hQ4_C : c_lb * (4 * t * Sx - (t / (1 - t)) * ρ ^ 2 * V) ≤ ‖C‖ ^ 2 * Q4 := by
     calc c_lb * (4 * t * Sx - (t / (1 - t)) * ρ ^ 2 * V)
@@ -528,9 +536,21 @@ theorem master_weighted_L2_centered_lower_bound {n : ℕ} (hn : 5 ≤ n)
           c_lb * (t / (1 - t)) * ρ ^ 2 - 2 * αC * (1 + 2 * ρ ^ 2) -
           2 * C_ub * (1 + ρ) ^ 3 * εD) * Sy :=
       mul_le_mul_of_nonneg_right hμy hSy_nn
-    linarith
+    have hrhs_eq :
+        (1 + 4 * t * c_lb - ((2 : ℝ) / ((m - 1 : ℕ) : ℝ)) * (1 + 2 * ρ ^ 2) -
+          c_lb * (t / (1 - t)) * ρ ^ 2 - 2 * αC * (1 + 2 * ρ ^ 2) -
+          2 * C_ub * (1 + ρ) ^ 3 * εD) * Sx +
+        (1 + (2 : ℝ) / ((m - 1 : ℕ) : ℝ) -
+          c_lb * (t / (1 - t)) * ρ ^ 2 - 2 * αC * (1 + 2 * ρ ^ 2) -
+          2 * C_ub * (1 + ρ) ^ 3 * εD) * Sy =
+        (Sx + Sy) + c_lb * (4 * t * Sx - (t / (1 - t)) * ρ ^ 2 * (Sx + Sy)) +
+        (-((2 : ℝ) / ((m - 1 : ℕ) : ℝ)) * (1 + 2 * ρ ^ 2) * Sx +
+          ((2 : ℝ) / ((m - 1 : ℕ) : ℝ)) * Sy -
+          2 * αC * (1 + 2 * ρ ^ 2) * (Sx + Sy)) -
+        2 * C_ub * (1 + ρ) ^ 3 * εD * (Sx + Sy) := by ring
+    linarith only [hcoeff_x, hcoeff_y, hrhs_eq]
   rw [hV_eq] at hQ4_C hC_term_lb hres_sum hrew hmain_split ⊢
-  linarith
+  linarith only [hfinal_lin, hQ4_C, hC_term_lb, hres_sum, hrew, hmain_split]
 
 /-! ### Part 3: Scale-Invariant Centered Ball Dichotomy Wrapper -/
 
