@@ -352,7 +352,7 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
       have hiM : i.val < M := i.isLt
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
-      · intro p hp; rw [Finset.mem_range] at hp; simp; omega
+      · intro p hp; rw [Finset.mem_range] at hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact Nat.le_of_lt_succ hp
       · intro p₁ _ p₂ _ h; exact congrArg Fin.val h
       · intro p hp
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
@@ -384,7 +384,7 @@ theorem schurFujiwaraForm_eq_polyForm {M : ℕ} (P : ℂ[X]) (b : Fin (M + 1) �
       have hiM : i.val < M := i.isLt
       symm
       refine Finset.sum_bij (fun p hp => (⟨p, by rw [Finset.mem_range] at hp; omega⟩ : Fin M)) ?_ ?_ ?_ ?_
-      · intro p hp; rw [Finset.mem_range] at hp; simp; omega
+      · intro p hp; rw [Finset.mem_range] at hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact Nat.le_of_lt_succ hp
       · intro p₁ _ p₂ _ h; exact congrArg Fin.val h
       · intro p hp
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
