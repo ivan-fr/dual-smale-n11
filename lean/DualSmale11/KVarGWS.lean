@@ -110,6 +110,7 @@ theorem elemSym_append (k : ℕ) : ∀ (m : ℕ) (u : Fin k → ℂ) (z : Fin m 
         unfold finAppend
         have hnot : ¬ (k + m < k) := by omega
         simp [hnot]
+        rfl
       change elemSym (k + m) (fun i => finAppend u z i.castSucc) (d + 1) +
           finAppend u z (Fin.last (k + m)) * elemSym (k + m) (fun i => finAppend u z i.castSucc) d = _
       rw [hcast_app, hlast_app, ih u z' (d + 1), ih u z' d]
