@@ -1,0 +1,605 @@
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,microtype,hyperref}
+\usepackage[margin=1in]{geometry}
+\sloppy
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\D}{\mathbb{D}}
+\DeclareMathOperator{\re}{Re}
+\DeclareMathOperator{\im}{Im}
+
+\title[Formal Proof of the Degree-11 Dual Smale Mean Value Conjecture]{%
+  A Pure-Kernel Lean~4 Architecture and Zero-Trust Certified Proof\\
+  of the Degree-Eleven Dual Smale Mean Value Conjecture}
+
+\author{Ivan Besevic}
+\address{ESIEE-IT, France}
+\email{ivan.besevic@edu.esiee-it.fr}
+\thanks{ORCID: \texttt{0009-0004-4124-1465}. All $46$ analytic, algebraic, geometric, and proof-tree soundness theorems in this paper are machine-checked inside the kernel of Lean~4.36.0 (Mathlib4) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Public repository (Lean~4 formalization, minimal read-only certificate verifier, and CI audit logs): \url{https://github.com/ivan-fr/dual-smale-n11}.}
+
+\date{December 2, 2026}
+
+\subjclass[2020]{Primary 30C10, 30C15; Secondary 14P10, 68V20}
+\keywords{Dual Smale mean value conjecture, critical points of polynomials,
+Grace--Walsh--Szeg\H{o} theorem, Laguerre polar derivative, Schur--Cohn--Fujiwara
+sum-of-squares certificates, Lean~4 formalization, certified verification}
+
+\begin{document}
+
+\begin{abstract}
+For any complex polynomial $P(z) = z + a_2 z^2 + \dots + a_n z^n \in \C[z]$
+of degree $n \ge 2$ ($a_n \neq 0$), the Dual Smale Mean Value Conjecture
+(Dubinin--Sugawa 2009; Ng 2007) asserts that
+\[
+  \max_{P'(\zeta) = 0} \left|n\,\frac{P(\zeta)}{\zeta}\right| \ge 1,
+\]
+with equality if and only if $P(z) = P_{n,c}(z) := \frac{1 - (1 - cz)^n}{nc}$
+for some $c \in \C \setminus \{0\}$.
+While the conjecture is known to hold for $n \le 8$ by pure global
+sum-of-squares (SOS) methods via the Kayumov--Khammatova weighted $L^2$
+functional $F_n \ge 0$, our companion classification proved that $F_n \ge 0$
+fails unconditionally for all $n \ge 9$, making higher degrees genuinely beyond
+single-form global $L^2$ positivity.
+
+In this paper we establish the \emph{Degree~$11$ Dual Smale Mean Value
+Conjecture} with strict uniqueness of the extremal family $P_{11,c}$, built on
+a $46$-theorem \emph{pure-kernel Lean~4.36.0 foundation} paired with a
+deterministic, independently verifiable zero-trust certificate archive
+(\texttt{DSM11V1}).
+Our proof combines four new analytic and algebraic ingredients, all formally
+verified inside Lean~4's kernel with strictly
+\texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{enumerate}
+  \item \textbf{All-degree exact order-$n$ factorization and zero-box Stage~0}:
+    an exact integral identity $n\,Q_j(1+d) = (1+d_j)\,C_n(d) + \Delta_{n,j}(d)$
+    proving the sharp centered local ball $\rho = \frac{1}{4}$ for all $n \ge 5$,
+    the degree-$11$ centered ball $\rho = \frac{9}{25} = 0.36$, and the
+    \emph{zero-box Stage-0 unit-disk ball} $\delta = \frac{1}{5} = 0.20$
+    (doubling the classical $\frac{1}{10}$ radius and reducing the corner volume
+    by $2^8 = 256\times$).
+  \item \textbf{Exterior Laguerre Polar + Gauss--Lucas Schur--Cohn--Fujiwara
+    SOS hierarchy}: an algebraic one-step Cohn--Fujiwara factorization lifting
+    arbitrary iterated derivatives and arbitrary exterior Laguerre polar
+    derivatives ($|\zeta| \ge 1$) to manifestly positive-semidefinite Hermitian
+    forms on the Schur polydisk, coupled with a sharp per-slot, per-variable
+    weighted Young--Cauchy--Schwarz box perturbation bound.
+  \item \textbf{Zero-trigonometry stereographic polar boxes and adaptive
+    $k$-variable GWS certificates}: exact rational-trigonometry polar boxes
+    $(q, r_{\mathrm{lo}}, r_{\mathrm{hi}}, t_{\mathrm{lo}}, t_{\mathrm{hi}})$
+    with arbitrary-degree recursive \texttt{BigInt} Schur--Cohn zero-freeness
+    and combined-derivative arc bounds.
+  \item \textbf{Complete compositional proof-tree semantics with Stage-0 corner
+    witness extraction}: exact descending-modulus Ordering~B reduction
+    ($|w_1| \ge |w_2| \ge \dots \ge |w_9|$) plus an exact witness-extraction
+    rule resolving the extremal $(1,1)$ corner into zero-step Stage-0 pruning.
+\end{enumerate}
+The resulting complete certificate covers the entire $18$-real-dimensional
+parameter space in $273{,}341{,}238$ leaves
+($229{,}423{,}415$ GWS leaves and $43{,}917{,}823$
+SOS leaves; $0$ unclosed nodes; $10.05\,\mathrm{GiB}$ across $2{,}051$ files),
+independently re-verified end-to-end by our
+minimal standalone read-only Rust verifier with SHA-256 Merkle root
+{\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+% ============================================================================
+
+Let $\mathcal{P}_n$ denote the family of normalized complex polynomials
+\[
+  P(z) = z + a_2 z^2 + \dots + a_n z^n \in \C[z], \qquad a_n \neq 0,
+\]
+of degree $n \ge 2$, normalized so that $P(0) = 0$ and $P'(0) = 1$.
+In 1981, Smale~\cite{Smale1981} conjectured that every $P \in \mathcal{P}_n$
+possesses a critical point $\zeta$ ($P'(\zeta) = 0$) satisfying
+$|P(\zeta)/\zeta| \le (n-1)/n$ (with equality for $z + c z^n$).
+Dual to Smale's upper-bound conjecture, Dubinin and
+Sugawa~\cite{DubininSugawa2009} (see also Ng~\cite{Ng2007},
+Tischler~\cite{Tischler1989}, and Kayumov--Khammatova~\cite{KK2026})
+formulated the \emph{Dual Smale Mean Value Conjecture}:
+
+\begin{conjecture}[Dual Smale Mean Value Conjecture]
+For every $n \ge 2$ and every $P \in \mathcal{P}_n$,
+\begin{equation}\label{eq:dual-smale}
+  \max_{P'(\zeta) = 0} \left|n\,\frac{P(\zeta)}{\zeta}\right| \ge 1,
+\end{equation}
+with equality if and only if $P(z) = P_{n,c}(z) := \frac{1 - (1 - cz)^n}{nc}$
+for some $c \in \C \setminus \{0\}$.
+\end{conjecture}
+
+By the Fundamental Theorem of Algebra, writing the $n - 1$ critical points
+of $P$ (counted with multiplicity) as $\zeta_0, \dots, \zeta_{n-2} \in \C
+\setminus \{0\}$ and passing to inverse critical points
+$w_j := 1/\zeta_j \in \C \setminus \{0\}$, the derivative factors as
+$P'(z) = \prod_{k=0}^{n-2}(1 - w_k z)$, and integrating term-by-term yields
+the normalized Dual Smale quotients
+\begin{equation}\label{eq:Qj-def}
+  n\,Q_j(w) := n\,\frac{P(\zeta_j)}{\zeta_j}
+  = n \sum_{r=0}^{n-1} (-1)^r \frac{e_r(w)}{(r+1)(r+2)}\,w_j^{-r}
+  = n \sum_{r=0}^{n-2} (-1)^r \frac{e_r(w_{\setminus j})}{(r+1)(r+2)}\,w_j^{-r},
+\end{equation}
+where $e_r$ denotes the $r$-th elementary symmetric polynomial and
+$w_{\setminus j}$ omits $w_j$.
+Scaling $z \mapsto \lambda z$ scales $w \mapsto \lambda^{-1} w$ without
+changing $Q_j(w)$, and conjugating $P$ conjugates $w$ without changing
+$|Q_j(w)|$. Choosing a largest-modulus inverse critical point and rotating it
+to $1$ reduces \eqref{eq:dual-smale} to the closed unit polydisk
+$w \in (\overline{\D} \setminus \{0\})^{n-1}$ with $w_0 = 1$, where the unique
+extremal configuration is $w = (1, 1, \dots, 1)$ (corresponding to
+$P_{n,1}(z) = \frac{1-(1-z)^n}{n}$).
+
+For $n \le 8$, the Dual Smale conjecture admits global algebraic proofs via
+the Kayumov--Khammatova weighted $L^2$ functional $F_n \ge 0$
+(proved for $n \le 5$ in~\cite{KK2026} and resolved completely for $n = 6, 7, 8$
+via exact rational SOS certificates, together with the sharp classification
+$F_n \ge 0 \iff n \le 8$~\cite{Besevic2026Deg8}).
+At $n \ge 9$, the global weighted $L^2$ inequality $F_n \ge 0$ fails
+unconditionally, and any proof must genuinely separate the local extremal
+neighborhood of $(1,\dots,1)$ from the compact outer parameter space in
+$\overline{\D}^{n-1}$.
+
+\begin{theorem}[Main Theorem --- Degree $11$ Dual Smale Conjecture]\label{thm:main}
+Let $P \in \C[z]$ be any complex polynomial of degree $\deg P = 11$ with
+$P(0) = 0$ and $P'(0) = 1$. Then either:
+\begin{enumerate}
+  \item there exists a critical point $\zeta \in \C$ ($P'(\zeta) = 0$) such that
+    \[
+      \left|\frac{P(\zeta)}{\zeta}\right| > \frac{1}{11},
+    \]
+  \item or there exists $c \in \C \setminus \{0\}$ such that
+    $P(z) = \dfrac{1 - (1 - c z)^{11}}{11\,c}$ for all $z \in \C$.
+\end{enumerate}
+\end{theorem}
+
+The architecture of our proof cleanly separates \emph{symbolic/analytic
+soundness} (100\% machine-checked in Lean~4.36.0's kernel) from
+\emph{finite certificate verification} (100\% independently re-checked by a
+minimal read-only verifier):
+\begin{itemize}
+  \item \textbf{Lean~4.36.0 Pure-Kernel Foundation} ($9$ modules, $46$ audited
+    theorems, strictly \texttt{[propext, Classical.choice, Quot.sound]}):
+    proves the literal-polynomial reduction, exact all-$n$ order-$n$
+    factorization, zero-box Stage-0 local ball at $\delta = 1/5$,
+    Grace--Walsh--Szeg\H{o} coincidence, recursive Schur--Cohn zero-freeness,
+    Gauss--Lucas and exterior Laguerre polar Schur--Cohn--Fujiwara SOS
+    positivity, weighted-$\beta$ box perturbation bounds, stereographic
+    \texttt{PolarBox} geometry, and the compositional end-to-end assembly
+    theorem \texttt{dual\_smale\_11\_of\_orderingB\_polarCover}.
+  \item \textbf{Zero-Trust Certificate Archive (\texttt{DSM11V1}) \&
+    Read-Only Verifier}: a deterministic binary encoding of the complete
+    Ordering~B proof tree (Stage~1b, Stage~1d, and all $2{,}048$ two-variable
+    tasks, including the two extremal $(1,1)$ corner cells closed via Stage-0
+    witness extraction), containing $273{,}341{,}238$ leaves
+    with $0$ unclosed nodes and independently verified end-to-end by our
+    standalone read-only verifier (\texttt{verifier/}, zero optimization
+    dependencies) against SHA-256 Merkle root
+    {\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
+\end{itemize}
+
+% ============================================================================
+\section{All-Degree Exact Factorization and Zero-Box Stage~0}
+\label{sec:stage0}
+% ============================================================================
+
+Write $w_j = 1 + d_j$ with perturbation vector $d = (d_0, \dots, d_{n-2}) \in
+\C^{n-1}$. The classical bottleneck near the extremal point $(1,\dots,1)$ is
+the simultaneous vanishing of the first-order terms of $|n Q_j(1+d)|^2 - 1$
+along the balanced subspace $\sum_j d_j = 0$.
+
+\begin{theorem}[Exact Order-$n$ Factorization Identity; \texttt{exact\_factorization\_integral}]
+\label{thm:exact-fac}
+For every $n \ge 2$, every $d \in \C^{n-1}$, and every $j \in \{0,\dots,n-2\}$
+with $1 + d_j \neq 0$,
+\begin{equation}\label{eq:exact-fac}
+  n\,Q_j(1 + d) = (1 + d_j)\,C_n(d) + \Delta_{n,j}(d),
+\end{equation}
+where the common core factor $C_n(d)$ and the higher-order remainder
+$\Delta_{n,j}(d)$ are given by
+\begin{align*}
+  C_n(d) &:= 1 + \frac{1}{n-1}\sum_{r=1}^{n-1} (-1)^r \frac{e_r(d)}{r+1}, \\
+  \Delta_{n,j}(d) &:= \frac{1}{1 + d_j}\sum_{r=2}^{n-1} (-1)^r
+    \frac{e_r(d)}{(r+1)(r+2)}\left[
+      n\left(\frac{1}{(1+d_j)^r} - 1\right) + r\,(r+2)\,d_j
+    \right].
+\end{align*}
+\end{theorem}
+
+Squaring \eqref{eq:exact-fac} and averaging with the weighted $L^2$ identity
+about the mean $\mu = \frac{1}{n-1}\sum_j d_j$ isolates the exact positive
+quadratic variance $\sum_j |d_j - \mu|^2$ while bounding $\|\Delta_{n,j}(d)\|$
+via elementary double-counting on $|e_r(d)|/\binom{n-1}{r}$ and the
+polynomial-antiderivative inequality. This yields four sharp, zero-box Stage-0
+theorems proved inside Lean~4 (\texttt{DualSmale11/Stage0LocalBall.lean}):
+
+\begin{theorem}[Zero-Box Stage-0 Local Balls]\label{thm:stage0}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Uniform all-$n \ge 5$ centered ball}
+    (\texttt{all\_n\_centered\_local\_ball}): if $w \in (\C\setminus\{0\})^{n-1}$
+    has mean $\bar w = \frac{1}{n-1}\sum_j w_j \neq 0$ and
+    $\max_j |w_j/\bar w - 1| \le \frac{1}{4}$ with $w$ not all equal, then
+    $\max_j |n Q_j(w)| > 1$.
+  \item \textbf{Degree-$11$ centered ball}
+    (\texttt{degree11\_centered\_local\_ball}): for $n = 11$, the relative
+    centered radius improves to $\rho = \frac{9}{25} = 0.36$.
+  \item \textbf{Degree-$11$ Stage-0 unit-disk ball}
+    (\texttt{degree11\_stage0\_unit\_disk\_ball}): if $w \in (\overline{\D}
+    \setminus \{0\})^{10}$ satisfies $w_0 = 1$, $\max_j |w_j - 1| \le
+    \frac{1}{5} = 0.20$, and $w \neq (1,\dots,1)$, then
+    $\max_j |11 Q_j(w)| > 1$.
+  \item \textbf{Degree-$11$ unrestricted disk ball}
+    (\texttt{degree11\_unrestricted\_disk\_ball}): even without $|w_j| \le 1$,
+    $\max_j |w_j - 1| \le \frac{1}{6}$ forces $\max_j |11 Q_j(w)| > 1$ unless
+    $w = (1,\dots,1)$.
+\end{enumerate}
+\end{theorem}
+
+In particular, Theorem~\ref{thm:stage0}(3) doubles the classical Stage-0
+radius $\delta = 0.10$ to $\delta = 0.20$, reducing the excised corner volume
+in $8$ real dimensions by $2^8 = 256\times$ and eliminating any intermediate
+local-ball shell.
+
+% ============================================================================
+\section{Grace--Walsh--Szeg\H{o}, Schur--Cohn, and Exterior Polar SOS}
+\label{sec:gws-sos}
+% ============================================================================
+
+Fix $k \in \{0, \dots, 8\}$ boxed inverse critical points
+$u = (1, v_0, \dots, v_{k-1}) \in \C^{k+1}$ and $m = 9 - k$ remaining tail
+variables $z = (z_0, \dots, z_{m-1}) \in \C^m$ with $|z_t| \le R$.
+For each fixed slot $i \in \{0, \dots, k\}$, the normalized quotient
+$11\,Q_i(u \mathbin{\Vert} z)$ is a symmetric multiaffine polynomial of degree
+$m$ in $z$, linear in the scaled elementary symmetric coordinates
+$a_r := (-1)^r R^r e_r(z / R)$ ($r = 0, \dots, m$, with $a_0 = 1$):
+\begin{equation}\label{eq:affine-row}
+  11\,Q_i(u \mathbin{\Vert} z)
+  = \sum_{r=0}^{m} B_{i,r}(u; R)\,a_r,
+\end{equation}
+where $B_{i,r}(u; R) := (-1)^r R^r \sum_{s=0}^{k} (-1)^s
+\frac{11\,e_s(u_{\setminus i})}{(r+s+1)(r+s+2)}\,u_i^{-(r+s)}$.
+We certify $\max_{0 \le i \le k} |11 Q_i(u \mathbin{\Vert} z)| > 1$ uniformly
+over a product of polar boxes $v_p \in B_p$ and all $|z_t| \le R$ using two
+complementary zero-trust leaf certificates.
+
+\subsection{Leaf Type~A: Complex-Combination $k$-Variable GWS + Exact Schur--Cohn}
+Given complex slot weights $\alpha_0, \dots, \alpha_k \in \C$ with
+$\sum_{i=0}^k |\alpha_i| \le 1$, the combined symmetric multiaffine polynomial
+$F(z) = \sum_{i=0}^k \alpha_i \cdot 11 Q_i(u \mathbin{\Vert} z)$ has diagonal
+specialization $f_u(\zeta) = F(\zeta, \dots, \zeta) = \sum_{r=0}^m
+\binom{m}{r} (\sum_i \alpha_i B_{i,r}(u;R))\,\zeta^r$.
+By the Grace--Walsh--Szeg\H{o} Coincidence Theorem
+(\texttt{DualSmale11/GraceWalshSzego.lean}) and the Minimum Modulus Principle
+with clopen homotopy (\texttt{DualSmale11/SchurCohn.lean}), we prove:
+
+\begin{theorem}[Center-to-Box GWS Homotopy; {\small\texttt{kvar\_gws\_combo\_of\_center\_and\_perturbation}}]
+\label{thm:gws-leaf}
+Suppose at the box center $u_c$, the degree-$m$ univariate polynomial
+$f_{u_c}(\zeta)$ passes the exact recursive Schur--Cohn zero-freeness test on
+$|\zeta| \le 1$, satisfies $|f_{u_c}(\zeta)| \ge c$ for all $|\zeta| = 1$, and
+satisfies the uniform box perturbation bound
+$|f_u(\zeta) - f_{u_c}(\zeta)| \le \varepsilon$ for all $v_p \in B_p$ and
+$|\zeta| = 1$, with $1 + \varepsilon < c$. Then for every $v_p \in B_p$ and
+every $z \in \overline{D}(0, R)^m$, there exists $j$ with
+$|11\,Q_j(u \mathbin{\Vert} z)| > 1$.
+\end{theorem}
+
+To verify $|f_{u_c}(\zeta)| - |f_u(\zeta) - f_{u_c}(\zeta)| > 1$ over the
+entire unit circle $|\zeta| = 1$ using a finite grid
+$N \in \{32, 64, 128, 512, 2048\}$ with half-step $h = \pi/N$, the verifier
+combines the first-order derivative polynomials across slots
+$D_p^{\mathrm{comb}}(\zeta) := \sum_i \alpha_i \partial_{v_p} f_{u_c,i}(\zeta)$
+\emph{before} computing the arc Lipschitz constant, applies an exact
+second-order angular Taylor lower bound on each arc of length $2h$, and checks
+zero-freeness of $f_{u_c}$ in exact arbitrary-precision \texttt{BigInt}
+arithmetic (\texttt{schur\_cohn\_exact}).
+
+\subsection{Leaf Type~B: Exterior Laguerre Polar + Gauss--Lucas Schur--Cohn--Fujiwara SOS}
+Let $p(X) = \prod_{t=0}^{m-1}(X - \zeta_t) = \sum_{r=0}^m a_r X^{m-r}$ have
+all roots in $|\zeta_t| \le 1$, where $a_r = (-1)^r e_r(\zeta)$ are the
+exact coordinates entering \eqref{eq:affine-row}.
+The \emph{Schur--Cohn--Fujiwara form} of a degree-$M$ polynomial with
+coefficients $b = (b_0, \dots, b_M)$ and vector $v \in \C^M$ is the Hermitian
+quadratic difference
+\begin{equation}\label{eq:sf-form}
+  \mathcal{S}_M(b, v) := \sum_{i=0}^{M-1} \left|
+    \sum_{p=0}^{i} b_{i-p}\,v_p
+  \right|^2
+  - \sum_{i=0}^{M-1} \left|
+    \sum_{p=0}^{i} \overline{b_{M-i+p}}\,v_p
+  \right|^2.
+\end{equation}
+By a purely algebraic one-step factorization
+(\texttt{schurFujiwaraPolyForm\_mul\_X\_sub\_C}), induction on $M$ proves
+$\mathcal{S}_M(b, v) \ge 0$ whenever all roots of $\sum_{r=0}^M b_r X^{M-r}$
+lie in $\overline{\D}$.
+Moreover, two classical root-preserving operators map polynomials with all
+roots in $\overline{\D}$ into lower-degree polynomials with all roots in
+$\overline{\D}$:
+\begin{itemize}
+  \item \textbf{Gauss--Lucas differentiation} (\texttt{gauss\_lucas\_iter\_unitDisk}):
+    $p \mapsto p^{(d)}$ ($0 \le d < m$);
+  \item \textbf{Exterior Laguerre polar differentiation}
+    (\texttt{polarDeriv\_unitDisk}): for any exterior pole $\zeta \in \C$ with
+    $|\zeta| \ge 1$, the polar derivative
+    $D_\zeta p(X) := m\,p(X) - (X - \zeta)\,p'(X)$ preserves the closed unit
+    disk $\overline{\D}$ and may be iterated $d$ times ($1 \le d < m$).
+\end{itemize}
+
+To lift a center-point SOS certificate rigorously to a finite-radius product
+of boxes $v_p \in B_p$ ($|v_p - c_p| \le d_p$) without uniform worst-case
+blowup, we prove the following sharp per-slot, per-variable weighted
+Young--Cauchy--Schwarz lower bound
+(\texttt{box\_weighted\_young\_cauchy\_lower\_bound}):
+
+\begin{lemma}[Weighted-$\beta$ Box Perturbation Lower Bound]\label{lem:weighted-beta}
+Let $x, r_2 \in \C$, $\delta_p, D_p \in \C$ with $|\delta_p| \le d_p$
+($p = 0, \dots, k-1$), and $|r_2| \le \rho_2$. For any positive weights
+$\beta_0, \dots, \beta_{k-1}, \beta_{\mathrm{rem}} > 0$ satisfying
+$\eta := \sum_{p=0}^{k-1} \beta_p + \beta_{\mathrm{rem}} < 1$, let
+$\theta := 1 - \eta > 0$. Then
+\begin{equation}\label{eq:weighted-beta}
+  \theta\,|x|^2
+  - \sum_{p=0}^{k-1} \frac{\theta}{\beta_p}\,d_p^2\,|D_p|^2
+  - \frac{\theta}{\beta_{\mathrm{rem}}}\,\rho_2^2
+  \;\le\; \left|x + \sum_{p=0}^{k-1} \delta_p D_p + r_2\right|^2.
+\end{equation}
+\end{lemma}
+
+Combining \eqref{eq:sf-form}, Gauss--Lucas, exterior Laguerre polar
+derivatives, and Lemma~\ref{lem:weighted-beta} yields our master SOS leaf
+theorem (\texttt{DualSmale11/SchurFujiwaraSOS.lean}):
+
+\begin{theorem}[Exterior Polar Schur--Cohn--Fujiwara SOS Closure; \texttt{kvar\_polar\_schur\_sos\_box\_exceeds\_one}]
+\label{thm:polar-sos}
+Let $\lambda_0, \dots, \lambda_k \ge 0$ with $\sum_i \lambda_i = 1$,
+$c > 1$, and let $M_{\mathrm{box}}(a)$ be a Hermitian quadratic form
+satisfying $M_{\mathrm{box}}(a) \le \sum_i \lambda_i |\sum_r B_{i,r}(u;R) a_r|^2$
+for all $v_p \in B_p$ (e.g.\ via Lemma~\ref{lem:weighted-beta}).
+If $M_{\mathrm{box}}(a) - c\,|a_0|^2$ minus a nonnegative combination of
+Gauss--Lucas forms $\mathcal{S}_{m-d}(D^d a, v_{d,s})$ and exterior Laguerre
+polar forms $\mathcal{S}_{m-d}(D_{\zeta_p}^d a, v_{p,d,s})$ ($|\zeta_p| \ge 1$)
+equals a sum of squares $\sum_q |F_q(a)|^2$ (certified by strict Hermitian
+Cholesky factorization with outward floating-point cushion), then
+$\max_j |11\,Q_j(u \mathbin{\Vert} z)| > 1$ for all $v_p \in B_p$ and all
+$z \in \overline{D}(0, R)^m$.
+\end{theorem}
+
+% ============================================================================
+\section{Zero-Trigonometry Polar Boxes and Compositional Proof-Tree Semantics}
+\label{sec:prooftree}
+% ============================================================================
+
+To eliminate all transcendental trigonometry from box arithmetic, every domain
+cell is a stereographic \texttt{PolarBox}
+$B = (q, r_{\mathrm{lo}}, r_{\mathrm{hi}}, t_{\mathrm{lo}}, t_{\mathrm{hi}})$
+with $q \in \{0,1,2,3\}$, $0 \le r_{\mathrm{lo}} \le r_{\mathrm{hi}} \le 1$,
+$0 \le t_{\mathrm{lo}} \le t_{\mathrm{hi}} \le 1$ (stored in exact integer
+dyadic units of $S = 2^{20} = 1{,}048{,}576$), representing
+\[
+  w = r\,i^q\,\frac{(1 - t^2) + 2 i t}{1 + t^2},
+  \qquad r \in [r_{\mathrm{lo}}, r_{\mathrm{hi}}], \quad t \in [t_{\mathrm{lo}}, t_{\mathrm{hi}}].
+\]
+In \texttt{DualSmale11/PolarBox.lean}, we prove the exact algebraic enclosure
+radius (\texttt{mem\_norm\_sub\_center\_le}):
+\[
+  |w - c(B)| \le \sqrt{\Delta r^2 +
+    \frac{4\,r_{\mathrm{hi}}\,r_0\,\Delta t^2}{(1 + t_{\mathrm{lo}}^2)(1 + t_0^2)}},
+\]
+together with exact radial/angular bisection coverage (\texttt{splitR\_cover},
+\texttt{splitT\_cover}), quadrant coverage (\texttt{exists\_mem\_fullQuad},
+\texttt{exists\_mem\_upperHalfQuad}), and uniform grid coverage
+(\texttt{grid\_cover}).
+
+\subsection{Ordering~B Descending-Modulus Proof Trees and Stage-0 Corner Extraction}
+By symmetry (\texttt{dual\_smale\_11\_reduce\_orderingB\_desc}) and
+Theorem~\ref{thm:stage0}(3), any counterexample $P \in \mathcal{P}_{11}$ not
+of the extremal form $P_{11,c}$ yields $w \in (\overline{\D}\setminus\{0\})^{10}$
+satisfying
+\[
+  w_0 = 1, \qquad \im(w_1) \ge 0, \qquad
+  |w_1| \ge |w_2| \ge \dots \ge |w_9|, \qquad
+  \exists\,j_0 \in \{1,\dots,9\},\; |w_{j_0} - 1| > \tfrac{1}{5}.
+\]
+In \texttt{DualSmale11/ProofTree.lean}, we define the semantic node predicate
+\texttt{BoxNodeClosed} carrying `(boxes, R, ordFrom, requireOut, requireW1Out)`
+and prove all $10$ compositional closure rules:
+\begin{enumerate}
+  \item \texttt{of\_splitR} / \texttt{of\_splitT}: exact radial/angular bisection.
+  \item \texttt{of\_empty\_order}: empty-box prune whenever
+    $\mathrm{ordFrom} \le i < j$ and $B_i.r_{\mathrm{hi}} < B_j.r_{\mathrm{lo}}$.
+  \item \texttt{of\_clip\_rHi} / \texttt{of\_tighten\_R}: descending-modulus
+    upper-radius clipping and tail-disk tightening $R \leftarrow \min(R, B_i.r_{\mathrm{hi}})$.
+  \item \texttt{of\_stage0\_w1\_prune}: when $\mathrm{requireW1Out} = \mathrm{true}$
+    and $B_0 \subseteq \overline{D}(1, 1/5)$, immediate zero-step prune.
+  \item \texttt{of\_stage0\_extract\_to\_orderingC}: when
+    $\mathrm{requireOut} = \mathrm{true}$ and \emph{every} boxed coordinate
+    $B_0, \dots, B_{k-1}$ lies inside $\overline{D}(1, 1/5)$, the Stage-0
+    witness $w_{j_0}$ ($|w_{j_0} - 1| > 1/5$) must lie in the tail $z$;
+    permuting $w_{j_0}$ into slot~$0$ across the $4$ quadrants
+    $\mathrm{fullQuad}(q, 0, R)$ upgrades the node to
+    $(\mathrm{ordFrom} + 1, \mathrm{requireOut} = \mathrm{false},
+    \mathrm{requireW1Out} = \mathrm{true})$, cleanly resolving the extremal
+    $(1,1)$ corner!
+  \item \texttt{of\_rcut\_drop}: for any radial threshold $r_{\mathrm{cut}} \in [0, R]$,
+    either all tail roots satisfy $|z_t| \le r_{\mathrm{cut}}$ (closed at level
+    $k$) or the largest-modulus tail root $z_{t_{\max}}$ lies in one of the $4$
+    annulus quadrants $\mathrm{fullQuad}(q, r_{\mathrm{cut}}, R)$ while all
+    remaining $m - 1$ tail roots satisfy $|z'_t| \le |z_{t_{\max}}|$,
+    preserving all descending-modulus and Stage-0 invariants.
+  \item \texttt{of\_gws\_combo} and \texttt{of\_polar\_schur\_sos}: leaf
+    closures via Theorems~\ref{thm:gws-leaf} and~\ref{thm:polar-sos}.
+\end{enumerate}
+
+\begin{theorem}[End-to-End Ordering~B Assembly; {\small\texttt{dual\_smale\_11\_of\_orderingB\_polarCover}}]
+\label{thm:assembly}
+If Stage~1b closes the $0$-variable disk $|z_t| \le R_{1\mathrm{b}}$ and the
+two upper-half annulus quadrants $\mathrm{fullQuad}(0, R_{1\mathrm{b}}, 1)$
+and $\mathrm{fullQuad}(1, R_{1\mathrm{b}}, 1)$ are closed under
+\texttt{BoxNodeClosed} (with $\mathrm{ordFrom} = 0$, $\mathrm{requireOut} =
+\mathrm{true}$), then Theorem~\ref{thm:main} holds unconditionally for every
+literal degree-$11$ complex polynomial $P \in \C[z]$ ($P(0) = 0, P'(0) = 1$).
+\end{theorem}
+
+% ============================================================================
+\section{Lean~4 Formalization and Axiom Audit}
+\label{sec:lean}
+% ============================================================================
+
+The entire analytic, algebraic, geometric, and proof-tree foundation is
+formalized across $9$ Lean~4.36.0 modules in \texttt{lean/DualSmale11/}:
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Module & Headline Theorem & Role in Proof \\
+\midrule
+\texttt{Defs.lean} & \texttt{exists\_invCrits\_representation} & FTA bridge $P \leftrightarrow w \in \C^{n-1}$ \\
+\texttt{ExactFactorization.lean} & \texttt{exact\_factorization\_integral} & All-$n$ order-$n$ identity \eqref{eq:exact-fac} \\
+\texttt{Stage0LocalBall.lean} & \texttt{degree11\_stage0\_unit\_disk\_ball} & Zero-box Stage~0 ($\delta=1/5$; all-$n$ $\rho=1/4$) \\
+\texttt{GraceWalshSzego.lean} & \texttt{grace\_walsh\_szego\_closedBall} & Laguerre polar + GWS coincidence \\
+\texttt{SchurCohn.lean} & \texttt{schurCohn\_zero\_free} & Recursive Schur--Cohn + homotopy \\
+\texttt{KVarGWS.lean} & \texttt{kvar\_gws\_combo\_of\_center\_...} & Unified $k$-var GWS + reductions \\
+\texttt{SchurFujiwaraSOS.lean} & \texttt{kvar\_polar\_schur\_sos\_box\_...} & Gauss--Lucas + Polar SOS + Lemma~\ref{lem:weighted-beta} \\
+\texttt{PolarBox.lean} & \texttt{mem\_norm\_sub\_center\_le} & Zero-trig stereographic boxes + grids \\
+\texttt{ProofTree.lean} & \texttt{dual\_smale\_11\_of\_orderingB\_...} & Compositional tree + corner extraction \\
+\bottomrule
+\end{tabularx}
+\caption{Overview of the $9$ pure-kernel Lean~4.36.0 modules ($46$ audited
+theorems in \texttt{lean/check\_axioms.lean}).}
+\label{tab:lean-modules}
+\end{table}
+
+Automated GitHub Actions CI compiles the full library under Lean~4.36.0,
+verifies zero occurrences of \texttt{sorry}, \texttt{admit},
+\texttt{native\_decide}, or custom \texttt{axiom}, and executes
+\texttt{lean/check\_axioms.lean}, confirming that all $46$ headline theorems
+depend strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+% ============================================================================
+\section{Zero-Trust Certificate Archive (\texttt{DSM11V1}) and Independent Verification}
+\label{sec:certs}
+% ============================================================================
+
+Using the Ordering~B partition with exact dyadic thresholds
+$R_{1\mathrm{b}} = 734{,}003 / 2^{20} \approx 0.70$ and
+$R_{1\mathrm{d}} = 681{,}574 / 2^{20} \approx 0.65$, and a $4 \times 4$
+polar grid per quadrant ($32$ cells for $w_1 \in \overline{\D}_+ \cap
+[R_{1\mathrm{b}}, 1]$ crossed with $64$ cells for $w_2 \in \overline{\D} \cap
+[R_{1\mathrm{d}}, b_1.r_{\mathrm{hi}}]$), the complete outer domain splits
+into $3$ fixed stage files plus $2{,}048$ independent two-variable tasks:
+\begin{itemize}
+  \item \texttt{stage1b.bin}: closes $|z_t| \le R_{1\mathrm{b}}$ in $1$ single
+    $0$-variable GWS leaf ($35$ bytes);
+  \item \texttt{stage1d\_q0.bin}, \texttt{stage1d\_q1.bin}: close
+    $w_1 \in [R_{1\mathrm{b}}, 1] \cap \overline{\D}_+$ at tail radius
+    $R_{1\mathrm{d}} = 0.65$ in $6$ leaves total ($200$ bytes);
+  \item \texttt{tasks/tid\_0000.bin} -- \texttt{tasks/tid\_2047.bin}: close all
+    $2{,}048$ cells of $(w_1, w_2)$, including the two extremal $(1,1)$ corner
+    cells \texttt{tid\_0780.bin} ($129{,}063$ leaves, $11$ Stage-0 extractions,
+    $90$ Stage-0 prunes) and \texttt{tid\_0831.bin} ($25{,}490$ leaves, $9$
+    Stage-0 extractions, $92$ Stage-0 prunes).
+\end{itemize}
+
+Each \texttt{DSM11V1\textbackslash 0} file stores (1)~its header and initial
+\texttt{PolarBox} tuple, (2)~a deduplicated table of raw manifestly-PSD
+eigenmode blocks (\texttt{SosGramBlock}) for every SOS certificate referenced
+in the file, and (3)~a deterministic pre-order byte stream of the tree opcodes
+matching Section~\ref{sec:prooftree} 1-to-1.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Proof Metric & Verified Value \\
+\midrule
+Parameter-space coverage & $100\%$ of Degree-$11$ Ordering~B domain ($2{,}051$ files) \\
+Unclosed nodes & \textbf{$0$} \\
+Total certified leaves & $273{,}341{,}238$ \\
+\quad GWS pointwise leaves (\texttt{OP\_LEAF\_GWS}) & $229{,}423{,}415$ ($83.93\%$) \\
+\quad Schur--Fujiwara / Polar SOS leaves (\texttt{OP\_LEAF\_SOS}) & $43{,}917{,}823$ ($16.07\%$) \\
+Total uncompressed certificate size & $10{,}793{,}020{,}493$ bytes ($10.05\,\mathrm{GiB}$) \\
+Independent read-only verification time & $3\mathrm{h}\,13\mathrm{m}$ (10-core Apple Silicon) \\
+Manifest SHA-256 Merkle root & {\footnotesize\texttt{094907963fb8d61facac8a399a644726}} \\
+ & {\footnotesize\texttt{1ad753a62f9e61740350cd19fb642750}} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the complete Degree-$11$ Dual Smale certificate archive
+verified by \texttt{verifier/}.}
+\label{tab:cert-summary}
+\end{table}
+
+To ensure strict separation of concerns and full third-party auditability,
+the public repository includes the minimal standalone read-only verifier
+\texttt{verifier/} (five small Rust source files depending solely on
+\texttt{num-bigint}, \texttt{sha2}, \texttt{rayon}, and \texttt{serde\_json},
+with zero optimization or search dependencies). Running
+\texttt{dual-smale-n11-verifier dir <certs\_dir>} independently checks every
+header against the exact Ordering~B grid cover of
+Theorem~\ref{thm:assembly}, reconstructs every SOS Hermitian matrix from its
+raw PSD eigenmode blocks, checks every GWS leaf with exact \texttt{BigInt}
+Schur--Cohn and combined-derivative arc bounds, checks every SOS leaf with
+strict Hermitian Cholesky factorization, and confirms exact equality with the
+published SHA-256 Merkle root.
+
+% ============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{Besevic2026Deg8}
+I.~Besevic,
+\emph{Complete Classification of the Kayumov--Khammatova Tischler--Tyson
+Inequality ($F_n \ge 0 \iff n \le 8$) and a Pure Algebraic Sum-of-Squares
+Proof of the Degree-Eight Dual Smale Mean Value Conjecture},
+Preprint, 2026.
+
+\bibitem{DubininSugawa2009}
+V.~N.~Dubinin and T.~Sugawa,
+\emph{Dual mean value problem for complex polynomials},
+Proc.\ Japan Acad.\ Ser.\ A Math.\ Sci.\ \textbf{85} (2009), no.~9, 135--137.
+
+\bibitem{KK2026}
+I.~R.~Kayumov and D.~M.~Khammatova,
+\emph{On a weighted $L^2$ inequality for critical points of polynomials and the
+dual Smale mean value conjecture},
+Preprint, 2026.
+
+\bibitem{Ng2007}
+T.~W.~Ng,
+\emph{Smale's mean value conjecture for odd polynomials},
+J.\ Aust.\ Math.\ Soc.\ \textbf{75} (2003), 409--411; and dual formulation (2007).
+
+\bibitem{Smale1981}
+S.~Smale,
+\emph{The fundamental theorem of algebra and complexity theory},
+Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{4} (1981), no.~1, 1--36.
+
+\bibitem{Tischler1989}
+D.~Tischler,
+\emph{Critical points and values of complex polynomials},
+J.\ Complexity \textbf{5} (1989), no.~4, 438--456.
+
+\end{thebibliography}
+
+\end{document}

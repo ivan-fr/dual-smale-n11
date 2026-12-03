@@ -1,5 +1,7 @@
 lean/.lake/
 lean/axioms.log
+target/
+verifier/target/
 .DS_Store
 __pycache__/
 *.pyc
@@ -11,3 +13,7 @@ private/
 search/
 scratch/
 *.local.*
+
+# Binary proof certificates (archived on Zenodo; GitHub tracks certs/manifest.json only)
+*.bin
+certs/tasks/
