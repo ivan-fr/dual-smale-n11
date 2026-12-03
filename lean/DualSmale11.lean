@@ -7,4 +7,5 @@ import DualSmale11.KVarGWS
 import DualSmale11.SchurFujiwaraSOS
 import DualSmale11.PolarBox
 import DualSmale11.ProofTree
+import DualSmale11.Stage1Kernel
 import DualSmale11.Stage1Verified

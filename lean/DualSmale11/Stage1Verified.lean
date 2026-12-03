@@ -8,10 +8,10 @@
   Zero `sorry`, zero `admit`, zero `native_decide`, strictly `[propext, Classical.choice, Quot.sound]`.
 
   Performance architecture:
-    - All kernel-decided certificate checks operate strictly on ground-literal `List ZC` (`List (ℤ × ℤ)`)
-      and `List ℤ` with constructor-matched `intAbs`, ground-literal step-by-step witness chains
-      (`checkExpandChain`), and precomputed `dmuPow = Dmu ^ d` — guaranteeing depth-1 call-by-name
-      kernel reduction with ZERO `Fin`, ZERO `omega`, ZERO `dite`, and ZERO recursive thunk blowup.
+    - All pure-computable integer checkers, certificate witnesses, and all 18 boolean checks live
+      in the ZERO-Mathlib module `DualSmale11.Stage1Kernel` and are verified directly inside
+      Lean 4's C++ GMP kernel via `by decide +kernel` (< 0.1 s total).
+    - This module proves the mathematical soundness bridge from `Stage1Kernel` into `BoxNodeClosed`.
     - `stage1b_closed`: unconditionally discharges `hStage1b` at `R1b = 734,003 / 2^20`.
     - `stage1d_q0_closed` (4 `of_splitT` splits + 5 leaves) and `stage1d_q1_closed` (1 leaf):
       unconditionally discharge both Stage-1d upper-half annulus quadrants at `R1d = 681,574 / 2^20`.
@@ -20,6 +20,7 @@
 -/
 
 import DualSmale11.ProofTree
+import DualSmale11.Stage1Kernel
 import Mathlib.Tactic
 
 open scoped BigOperators
@@ -61,13 +62,9 @@ private lemma sq_add_le_young {a b γ : ℝ} (hγ : 0 < γ) :
     exact (div_eq_iff hγ_ne).mpr (by linarith)
   linarith
 
-/-- Pure-integer complex pair `(re, im) : ℤ × ℤ`. -/
-abbrev ZC := ℤ × ℤ
-
-/-- Constructor-matched `intAbs` (evaluates its argument strictly ONCE in call-by-name kernel `whnf`). -/
-def intAbs : ℤ → ℤ
-  | Int.ofNat n => Int.ofNat n
-  | Int.negSucc n => Int.ofNat (n + 1)
+private lemma intPow_eq_pow (b : ℤ) : ∀ n : ℕ, intPow b n = b ^ n
+  | 0 => rfl
+  | n + 1 => by simp only [intPow, intPow_eq_pow b n, pow_succ]; ring
 
 private lemma intAbs_eq_if (x : ℤ) : intAbs x = if x < 0 then -x else x := by
   cases x with
@@ -86,23 +83,6 @@ private lemma intAbs_cast (x : ℤ) : ((intAbs x : ℤ) : ℝ) = |(x : ℝ)| := 
     rw [Int.cast_neg, abs_of_neg hxr]
   · have hxr : 0 ≤ (x : ℝ) := by exact_mod_cast (not_lt.mp hx)
     rw [abs_of_nonneg hxr]
-
-def zcAdd (a b : ZC) : ZC := (a.1 + b.1, a.2 + b.2)
-def zcSub (a b : ZC) : ZC := (a.1 - b.1, a.2 - b.2)
-def zcMul (a b : ZC) : ZC := (a.1 * b.1 - a.2 * b.2, a.1 * b.2 + a.2 * b.1)
-def zcConj (a : ZC) : ZC := (a.1, -a.2)
-def zcScale (s : ℤ) (a : ZC) : ZC := (s * a.1, s * a.2)
-def zcNormSq (a : ZC) : ℤ := a.1 * a.1 + a.2 * a.2
-def zcL1 (a : ZC) : ℤ := intAbs a.1 + intAbs a.2
-
-def allList {α : Type*} (f : α → Bool) : List α → Bool
-  | [] => true
-  | a :: as => f a && allList f as
-
-def listGetD {α : Type*} (d : α) : List α → ℕ → α
-  | [], _ => d
-  | a :: _, 0 => a
-  | _ :: as, n + 1 => listGetD d as n
 
 /-- Interpret `a : ZC` as `(a.1 / D) + i (a.2 / D) : ℂ`. -/
 noncomputable def zcToC (D : ℤ) (a : ZC) : ℂ :=
@@ -229,11 +209,11 @@ noncomputable def prodOneSubList (Dmu : ℤ) : List ZC → ℂ → ℂ
   | μ :: μs, z => (1 - zcToC Dmu μ * z) * prodOneSubList Dmu μs z
 
 private lemma prodOneSubList_ne_zero {Dmu : ℤ} (hDmu : (0 : ℝ) < (Dmu : ℝ)) :
-    ∀ (μs : List ZC), allList (fun μ => decide (zcNormSq μ < Dmu * Dmu)) μs = true →
+    ∀ (μs : List ZC), allList (zcNormSqLt Dmu) μs = true →
       ∀ z : ℂ, ‖z‖ ≤ 1 → prodOneSubList Dmu μs z ≠ 0
   | [], _, _, _ => by simp [prodOneSubList]
   | μ :: μs, hall, z, hz => by
-      simp only [allList, Bool.and_eq_true, decide_eq_true_eq] at hall
+      simp only [allList, zcNormSqLt, Bool.and_eq_true, decide_eq_true_eq] at hall
       unfold prodOneSubList
       apply mul_ne_zero _ (prodOneSubList_ne_zero hDmu μs hall.2 z hz)
       have hμ : ‖zcToC Dmu μ‖ < 1 := norm_zcToC_lt_one hDmu hall.1
@@ -244,28 +224,6 @@ private lemma prodOneSubList_ne_zero {Dmu : ℤ} (hDmu : (0 : ℝ) < (Dmu : ℝ)
           _ = ‖zcToC Dmu μ‖ := mul_one _
       rw [norm_one] at h1
       exact norm_pos_iff.mp (by linarith)
-
-/-- Pure `List ZC` polynomial multiplication by `(Dmu - μ * z)` — O(d), zero `Fin`, zero `omega`! -/
-def zcMulOneSubGo (Dmu : ℤ) (μ prev : ZC) : List ZC → List ZC
-  | [] => [zcSub (0, 0) (zcMul μ prev)]
-  | c :: cs => zcSub (zcScale Dmu c) (zcMul μ prev) :: zcMulOneSubGo Dmu μ c cs
-
-def zcMulOneSubList (Dmu : ℤ) (μ : ZC) (p : List ZC) : List ZC :=
-  zcMulOneSubGo Dmu μ (0, 0) p
-
-/-- Left-to-right fold expansion of `acc * ∏_{μ ∈ μs} (Dmu - μ * z)`. -/
-def zcExpandRootProdFold (Dmu : ℤ) (acc : List ZC) : List ZC → List ZC
-  | [] => acc
-  | μ :: μs => zcExpandRootProdFold Dmu (zcMulOneSubList Dmu μ acc) μs
-
-/-- Ground-literal step-by-step witness chain verifying `cur_0 = [p0]`,
-    `cur_{i+1} = zcMulOneSubList Dmu μ_i cur_i`, ending at `gLast`.
-    Every step operates strictly on ground literals (depth 1, zero call-by-name blowup!). -/
-def checkExpandChain (Dmu : ℤ) : List ZC → List (List ZC) → List ZC → Bool
-  | [], [cur], gLast => decide (cur = gLast)
-  | μ :: μs, cur :: next :: rest, gLast =>
-      decide (zcMulOneSubList Dmu μ cur = next) && checkExpandChain Dmu μs (next :: rest) gLast
-  | _, _, _ => false
 
 private lemma checkExpandChain_sound (Dmu : ℤ) :
     ∀ (μs : List ZC) (chain : List (List ZC)) (cur gLast : List ZC),
@@ -401,19 +359,6 @@ private lemma norm_evalList_sq_eq_evalHermList :
         simp only [autoCorrListGo, evalHermList, List.tail_cons, mul_add, Complex.add_re]
         linarith
 
-/-- Pure-integer `List ZC` dot product and memoized autocorrelation — O(d^2), zero `Fin`, zero `omega`! -/
-def zcDot : List ZC → List ZC → ZC
-  | [], _ => (0, 0)
-  | _, [] => (0, 0)
-  | a :: as, b :: bs => zcAdd (zcMul a (zcConj b)) (zcDot as bs)
-
-def zcAutoCorrListGo (orig : List ZC) : List ZC → List ZC
-  | [] => []
-  | c :: cs => zcDot (c :: cs) orig :: zcAutoCorrListGo orig cs
-
-def zcAutoCorrList (p : List ZC) : List ZC :=
-  zcAutoCorrListGo p p
-
 private lemma zcToC_zcDot (D : ℤ) : ∀ (xs ys : List ZC),
     zcToC (D * D) (zcDot xs ys) = dotC (xs.map (zcToC D)) (ys.map (zcToC D))
   | [], _ => by simp [zcDot, dotC, zcToC_zero]
@@ -442,56 +387,7 @@ private lemma zcAutoCorrListGo_length (orig : List ZC) : ∀ (cur : List ZC),
 private lemma zcAutoCorrList_length (p : List ZC) : (zcAutoCorrList p).length = p.length :=
   zcAutoCorrListGo_length p p
 
-/-! ### Part 3: Pure `List ZC` Certificate Checker & Master Soundness Theorems -/
-
-def zcComb3 (C2D c2Num : ℤ) : List ZC → List ZC → List ZC → List ZC
-  | a :: as, b :: bs, c :: cs =>
-      zcSub (zcSub (zcScale C2D a) (zcScale c2Num b)) (zcScale C2D c) :: zcComb3 C2D c2Num as bs cs
-  | _, _, _ => []
-
-def zcResList (C2D c1Scaled c2Num : ℤ) (p p1 s : List ZC) : List ZC :=
-  match zcComb3 C2D c2Num (zcAutoCorrList p) (zcAutoCorrList p1) (zcAutoCorrList s) with
-  | [] => []
-  | r0 :: rs => (r0.1 - c1Scaled, r0.2) :: rs
-
-def zcDeltaGList (scaleP : ℤ) : List ZC → List ZC → ℤ
-  | a :: as, b :: bs => zcL1 (zcSub (zcScale scaleP a) b) + zcDeltaGList scaleP as bs
-  | _, _ => 0
-
-def zcL1SumList : List ZC → ℤ
-  | [] => 0
-  | a :: as => zcL1 a + zcL1SumList as
-
-/-- Single pure-`List ZC` certificate verifier checked inside Lean 4's kernel by `decide`.
-    Uses ground-literal step-by-step witness chain `checkExpandChain` + constructor `intAbs`,
-    guaranteeing depth-1 evaluation with ZERO call-by-name expression-tree blowup! -/
-def checkIntCertList (d : ℕ) (D Dmu dmuPow C2D : ℤ)
-    (p p1 s μs gLast : List ZC) (chain : List (List ZC)) (c1Scaled c2Num : ℤ) : Bool :=
-  decide (dmuPow = Dmu ^ d) &&
-  decide (p.length = d + 1) &&
-  decide (p1.length = d + 1) &&
-  decide (s.length = d + 1) &&
-  decide (μs.length = d) &&
-  (match p with
-   | [] => false
-   | p0 :: _ =>
-       decide (p0 ≠ (0, 0)) &&
-       allList (fun μ => decide (zcNormSq μ < Dmu * Dmu)) μs &&
-       checkExpandChain Dmu μs ([p0] :: chain) gLast &&
-       decide (2 * zcDeltaGList dmuPow p gLast < D * dmuPow) &&
-       (match zcResList C2D c1Scaled c2Num p p1 s with
-        | [] => false
-        | r0 :: rs => decide (0 ≤ r0.1 - 2 * zcL1SumList rs)))
-
-/-- Pure-`List` rounding-error checker verifying `|nr/Q - c.1/D| ≤ 1/(2D)` and
-    `|ni/Q - c.2/D| ≤ 1/(2D)` for every list element. -/
-def checkErrList (D Q : ℤ) : List ℤ → List ℤ → List ZC → Bool
-  | [], [], [] => true
-  | nr :: nrs, ni :: nis, c :: cs =>
-      decide (2 * intAbs (D * nr - c.1 * Q) ≤ Q) &&
-      decide (2 * intAbs (D * ni - c.2 * Q) ≤ Q) &&
-      checkErrList D Q nrs nis cs
-  | _, _, _ => false
+/-! ### Part 3: Soundness Theorems for the Zero-Mathlib `Stage1Kernel` Checker -/
 
 noncomputable def makeCList (Q : ℤ) : List ℤ → List ℤ → List ℂ
   | nr :: nrs, ni :: nis => ⟨(nr : ℝ) / (Q : ℝ), (ni : ℝ) / (Q : ℝ)⟩ :: makeCList Q nrs nis
@@ -653,6 +549,7 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
   unfold checkIntCertList at hchk
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hchk
   rcases hchk with ⟨⟨⟨⟨⟨hdmu, hp_len⟩, hp1_len⟩, hs_len⟩, hμ_len⟩, hbody⟩
+  rw [intPow_eq_pow] at hdmu
   cases p with
   | nil => simp at hp_len
   | cons p0 ps =>
@@ -1162,53 +1059,9 @@ noncomputable def taskBoxes (tid : Fin 2048) : Fin 2 → PolarBox :=
 
 /-! ### Part 6: Pure-Kernel Proof of Stage 1b (`stage1b.bin` — 0-var GWS leaf) -/
 
-private def Q1b : ℤ := 10000000000
-
-private def choose9List : List ℤ := [1, 9, 36, 84, 126, 126, 84, 36, 9, 1]
-
 private lemma choose9List_eq (r : Fin 10) :
     listGetD 0 choose9List r.val = (Nat.choose 9 r.val : ℤ) := by
   fin_cases r <;> decide
-
-private def a1bNumList : List ℤ :=
-  [55000000000, -115500000000, 161700000000, -158466000000, 110926200000,
-   -55463100000, 19412085000, -4529486500, 634128110, -40353607]
-
-private def zeroList10 : List ℤ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-private def stage1bPList : List ZC :=
-  [(55000, 0), (-115500, 0), (161700, 0), (-158466, 0), (110926, 0),
-   (-55463, 0), (19412, 0), (-4529, 0), (634, 0), (-40, 0)]
-
-private def stage1bMusList : List ZC :=
-  [(49, 0), (54, -48), (66, -22), (48, -86), (17, -174),
-   (66, 22), (54, 48), (48, 86), (17, 174)]
-
-private def stage1bSList : List ZC :=
-  [(-52, 0), (809, 0), (-5656, 0), (23573, 0), (-64922, 0),
-   (123639, 0), (-165423, 0), (154944, 0), (-100197, 0), (42378, 0)]
-
-private def stage1b_gLast : List ZC :=
-  [(28160000000000000000000000, 0), (-58995200000000000000000000, 0), (82491200000000000000000000, 0), (-80738398400000000000000000, 0), (56446773222400000000000000, 0), (-28185387121408000000000000, 0), (9849572334764800000000000, 0), (-2293883999933680000000000, 0), (320487402746808000000000, 0), (-20186952845598000000000, 0)]
-
-private def stage1b_chain : List (List ZC) := [
-  [(11000000, 0), (-2695000, 0)],
-  [(2200000000, 0), (-1133000000, 528000000), (145530000, -129360000)],
-  [(440000000000, 0), (-371800000000, 154000000000), (92268000000, -85646000000), (-6759060000, 11739420000)],
-  [(88000000000000, 0), (-95480000000000, 68640000000000), (23056000000000, -56496000000000), (1584880000000, 14393940000000), (-685155240000, -1144771320000)],
-  [(17600000000000000, 0), (-20592000000000000, 29040000000000000), (-5709000000000000, -29079600000000000), (9755328000000000, 7850964000000000), (-2668519568000000, -197882124000000), (210837848760000, -99755899320000)],
-  [(3520000000000000000, 0), (-5280000000000000000, 5420800000000000000), (856152000000000000, -7279536000000000000), (1688108400000000000, 3615044400000000000), (-1004834353600000000, -772357264800000000), (213936454512000000, 51816470816000000), (-16109927803200000, 1945456682400000)],
-  [(704000000000000000000, 0), (-1246080000000000000000, 915200000000000000000), (716548800000000000000, -1495190400000000000000), (-58028256000000000000, 1075008528000000000000), (-118602593120000000000, -430713053760000000000), (59975197286400000000, 100302635435200000000), (-12287363505120000000, -12677947904160000000), (963318022128000000, 668221873704000000)],
-  [(140800000000000000000000, 0), (-283008000000000000000000, 122496000000000000000000), (281828800000000000000000, -235804800000000000000000), (-174586368000000000000000, 225147648000000000000000), (71515571072000000000000, -132752590080000000000000), (-19353358696320000000000, 50934576675840000000000), (3289744476656000000000, -12507983048352000000000), (-307846467086400000000, 1798899135580800000000), (11227816076400000000, -114919999840800000000)],
-  [(28160000000000000000000000, 0), (-58995200000000000000000000, 0), (82491200000000000000000000, 0), (-80738398400000000000000000, 0), (56446773222400000000000000, 0), (-28185387121408000000000000, 0), (9849572334764800000000000, 0), (-2293883999933680000000000, 0), (320487402746808000000000, 0), (-20186952845598000000000, 0)]
-]
-
-def checkA1bSpecList : ℕ → List ℤ → List ℤ → Bool
-  | _, [], [] => true
-  | r, n :: ns, c :: cs =>
-      decide (n * (((r + 1) * (r + 2) : ℕ) : ℤ) * (10 : ℤ) ^ r =
-        c * (7 : ℤ) ^ r * 11 * (-1 : ℤ) ^ r * Q1b) && checkA1bSpecList (r + 1) ns cs
-  | _, _, _ => false
 
 private lemma checkA1bSpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
     checkA1bSpecList k ns cs = true →
@@ -1219,7 +1072,7 @@ private lemma checkA1bSpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
   | _, [], _ :: _, h, _, _ => by simp [checkA1bSpecList] at h
   | _, _ :: _, [], h, _, _ => by simp [checkA1bSpecList] at h
   | k, n :: ns, c :: cs, h, 0, _ => by
-      simp only [checkA1bSpecList, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [checkA1bSpecList, Bool.and_eq_true, decide_eq_true_eq, intPow_eq_pow] at h
       simpa [listGetD] using h.1
   | k, _ :: ns, _ :: cs, h, i + 1, hi => by
       simp only [checkA1bSpecList, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -1227,15 +1080,6 @@ private lemma checkA1bSpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
       have ih := checkA1bSpecList_get (k + 1) ns cs h.2 i hi'
       have heq : k + (i + 1) = (k + 1) + i := by omega
       simpa [listGetD, heq] using ih
-
-private lemma a1bNumList_spec : checkA1bSpecList 0 a1bNumList choose9List = true := by decide
-
-private lemma stage1b_cert_ok :
-    checkIntCertList 9 10000 200 512000000000000000000 1 stage1bPList (List.replicate 10 (0, 0)) stage1bSList
-      stage1bMusList stage1b_gLast stage1b_chain 102010000 0 = true := by decide
-
-private lemma stage1b_err_ok :
-    checkErrList 10000 Q1b a1bNumList zeroList10 stage1bPList = true := by decide
 
 private lemma listGetD_makeCList (Q : ℤ) : ∀ (nRe nIm : List ℤ) (i : ℕ),
     i < nRe.length → nRe.length = nIm.length →
@@ -1334,41 +1178,9 @@ theorem stage1b_closed :
 
 /-! ### Part 7: Pure-Kernel Proof of Stage 1d (`stage1d_q0.bin` & `stage1d_q1.bin` — 6 leaves + 4 splits) -/
 
-private def Q1d : ℤ := 2304000000000
-
-private def choose8List : List ℤ := [1, 8, 28, 56, 70, 56, 28, 8, 1]
-
 private lemma choose8List_eq (r : Fin 9) :
     listGetD 0 choose8List r.val = (Nat.choose 8 r.val : ℤ) := by
   fin_cases r <;> decide
-
-private def p0Num1dList : List ℤ :=
-  [12672000000000, -21964800000000, 24984960000000, -19488268800000, 10556145600000,
-   -3920854080000, 955708182000, -138046737400, 8973037931]
-
-private def p1Num1dList : List ℤ :=
-  [-4224000000000, 10982400000000, -14990976000000, 12992179200000, -7540104000000,
-   2940640560000, -743328586000, 110437389920, -7341576489]
-
-private def zeroList9 : List ℤ := [0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-private def p1List1d : List ZC :=
-  [(-18333, 0), (47667, 0), (-65065, 0), (56390, 0), (-32726, 0),
-   (12763, 0), (-3226, 0), (479, 0), (-32, 0)]
-
-def checkP0SpecList : ℕ → List ℤ → List ℤ → Bool
-  | _, [], [] => true
-  | r, n :: ns, c :: cs =>
-      decide (n * (((r + 1) * (r + 2) : ℕ) : ℤ) * (20 : ℤ) ^ r =
-        c * (13 : ℤ) ^ r * 11 * (-1 : ℤ) ^ r * Q1d) && checkP0SpecList (r + 1) ns cs
-  | _, _, _ => false
-
-def checkP1SpecList : ℕ → List ℤ → List ℤ → Bool
-  | _, [], [] => true
-  | r, n :: ns, c :: cs =>
-      decide (n * (((r + 2) * (r + 3) : ℕ) : ℤ) * (20 : ℤ) ^ r =
-        -(c * (13 : ℤ) ^ r * 11 * (-1 : ℤ) ^ r * Q1d)) && checkP1SpecList (r + 1) ns cs
-  | _, _, _ => false
 
 private lemma checkP0SpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
     checkP0SpecList k ns cs = true →
@@ -1379,7 +1191,7 @@ private lemma checkP0SpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
   | _, [], _ :: _, h, _, _ => by simp [checkP0SpecList] at h
   | _, _ :: _, [], h, _, _ => by simp [checkP0SpecList] at h
   | k, n :: ns, c :: cs, h, 0, _ => by
-      simp only [checkP0SpecList, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [checkP0SpecList, Bool.and_eq_true, decide_eq_true_eq, intPow_eq_pow] at h
       simpa [listGetD] using h.1
   | k, _ :: ns, _ :: cs, h, i + 1, hi => by
       simp only [checkP0SpecList, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -1397,7 +1209,7 @@ private lemma checkP1SpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
   | _, [], _ :: _, h, _, _ => by simp [checkP1SpecList] at h
   | _, _ :: _, [], h, _, _ => by simp [checkP1SpecList] at h
   | k, n :: ns, c :: cs, h, 0, _ => by
-      simp only [checkP1SpecList, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [checkP1SpecList, Bool.and_eq_true, decide_eq_true_eq, intPow_eq_pow] at h
       simpa [listGetD] using h.1
   | k, _ :: ns, _ :: cs, h, i + 1, hi => by
       simp only [checkP1SpecList, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -1405,20 +1217,6 @@ private lemma checkP1SpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
       have ih := checkP1SpecList_get (k + 1) ns cs h.2 i hi'
       have heq : k + (i + 1) = (k + 1) + i := by omega
       simpa [listGetD, heq] using ih
-
-private lemma p0Num1dList_spec : checkP0SpecList 0 p0Num1dList choose8List = true := by decide
-private lemma p1Num1dList_spec : checkP1SpecList 0 p1Num1dList choose8List = true := by decide
-
-private lemma p1List1d_err_ok :
-    checkErrList 10000 Q1d p1Num1dList zeroList9 p1List1d = true := by decide
-
-def linCombList (a b : ℤ) : List ℤ → List ℤ → List ℤ
-  | x :: xs, y :: ys => (a * x + b * y) :: linCombList a b xs ys
-  | _, _ => []
-
-def scaleIntList (a : ℤ) : List ℤ → List ℤ
-  | [] => []
-  | x :: xs => (a * x) :: scaleIntList a xs
 
 private lemma linCombList_length (a b : ℤ) : ∀ (xs ys : List ℤ),
     xs.length = ys.length → (linCombList a b xs ys).length = xs.length
@@ -1647,29 +1445,7 @@ private lemma stage1d_leaf_of_int_cert
 private lemma rotQ_zero : rotQ 0 = 1 := rfl
 private lemma rotQ_one : rotQ 1 = Complex.I := rfl
 
-/-! #### The 6 Stage-1d Pure-Integer `List ZC` Certificates (`q0_0..q0_4`, `q1_0`) -/
-
--- Leaf `q0_0`: q = 0, r ∈ [699/1000, 1], t ∈ [0, 1/4]
-private def q0_0_pList : List ZC :=
-  [(39905, -3834), (-56086, 9967), (54870, -13606), (-38155, 11792), (18871, -6843),
-   (-6509, 2669), (1492, -675), (-205, 100), (13, -7)]
-private def q0_0_musList : List ZC :=
-  [(41, 32), (42, 63), (13, 126), (61, 13), (42, -23), (52, -31), (36, -70), (-4, -133)]
-private def q0_0_sList : List ZC :=
-  [(10, 11), (-148, -157), (1018, 1035), (-4153, -3969), (11183, 9731),
-   (-21010, -15574), (28837, 15575), (-30949, -7957), (20441, 0)]
-private def q0_0_gLast : List ZC :=
-  [(102156800000000000000000, -9815040000000000000000), (-143423142400000000000000, 25636313600000000000000), (140415738688000000000000, -34966580096000000000000), (-97558518865600000000000, 30442271853760000000000), (48182095429531200000000, -17733073355136000000000), (-16599750335512632000000, 6939590027671096000000), (3802085835906967000000, -1760866467210718000000), (-522179843978249135400, 261941780093326932200), (33095210723972650890, -18405786840239386770)]
-private def q0_0_chain : List (List ZC) := [
-  [(7981000, -766800), (-1758793, -1119766)],
-  [(1596200000, -153360000), (-735269000, -694550600), (3324048, 157834131)],
-  [(319240000000, -30672000000), (-187127760000, -338037640000), (-77290069000, 133239878000), (19843887882, -2470673751)],
-  [(63848000000000, -6134400000000), (-57297928000000, -69886656000000), (-8437709760000, 49700932520000), (10415590199400, -7616996411200), (-1242595919565, -107259443655)],
-  [(12769600000000000, -1226880000000000), (-14000110400000000, -12251182400000000), (2326364112000000, 11557573712000000), (1294380401840000, -3804905772560000), (-510783054830200, 538020535125600), (54655995825795, -24074809516485)],
-  [(2553920000000000000, -245376000000000000), (-3426008000000000000, -1990581120000000000), (1573065217600000000, 2514572804800000000), (-220379638528000000, -1289857700064000000), (-51512312912360000, 345584999655280000), (20813281427435800, -48626304429564400), (-2095792687930305, 2946225965456865)],
-  [(510784000000000000000, -49075200000000000000), (-759966400000000000000, -210508288000000000000), (577290009920000000000, 334754921280000000000), (-276726371875200000000, -238381595753600000000), (87921243409016000000, 100125302436400000000), (-18173850425537480000, -25772182777368160000), (2235404641095758200, 3796721852476197400), (-130787280816489570, -252769622911568490)],
-  [(102156800000000000000000, -9815040000000000000000), (-143423142400000000000000, 25636313600000000000000), (140415738688000000000000, -34966580096000000000000), (-97558518865600000000000, 30442271853760000000000), (48182095429531200000000, -17733073355136000000000), (-16599750335512632000000, 6939590027671096000000), (3802085835906967000000, -1760866467210718000000), (-522179843978249135400, 261941780093326932200), (33095210723972650890, -18405786840239386770)]
-]
+/-! #### The 6 Stage-1d Pure-Kernel Box Closures (`q0_0..q0_4`, `q1_0`) -/
 
 private lemma stage1d_q0_0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1685,29 +1461,7 @@ private lemma stage1d_q0_0_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1173115000000) (c2Num := 5748)
     (by norm_num) (by norm_num) (by norm_num)
-    q0_0_pList q0_0_sList q0_0_musList q0_0_gLast q0_0_chain (by decide) (by decide)
-
--- Leaf `q0_1`: q = 0, r ∈ [699/1000, 1], t ∈ [1/4, 1/2]
-private def q0_1_pList : List ZC :=
-  [(43266, -10241), (-64825, 26625), (66798, -36344), (-48493, 31498), (24871, -18280),
-   (-8849, 7129), (2083, -1802), (-292, 268), (19, -18)]
-private def q0_1_musList : List ZC :=
-  [(46, 23), (58, 21), (45, -34), (59, -22), (45, 64), (22, 129), (41, -75), (-4, -154)]
-private def q0_1_sList : List ZC :=
-  [(29, 19), (-421, -283), (2849, 1857), (-11364, -7118), (29600, 17421),
-   (-52671, -27846), (65241, 27967), (-56794, -14687), (30380, 0)]
-private def q0_1_gLast : List ZC :=
-  [(110760960000000000000000, -26216960000000000000000), (-166495027200000000000000, 67481088000000000000000), (171907819840000000000000, -92398289024000000000000), (-125151204562240000000000, 80215863154240000000000), (64387862810540800000000, -46546640456955200000000), (-23003252695594560000000, 18119990103352704000000), (5443007272244815160000, -4566393320160524080000), (-767533636598621761400, 676396470947721690200), (50198266494064336370, -45174527577606849410)]
-private def q0_1_chain : List (List ZC) := [
-  [(8653200, -2048200), (-2225779, -524032)],
-  [(1730640000, -409640000), (-990053600, -167728000), (118090510, 77135215)],
-  [(346128000000, -81928000000), (-261961760000, 43729960000), (73873266000, -10687019400), (-7936670260, 543992665)],
-  [(69225600000000, -16385600000000), (-71011488000000, 21194560000000), (29268337920000, -10480630240000), (-5710742319200, 2364544529600), (456295706710, -206702312955)],
-  [(13845120000000000, -3277120000000000), (-18366128000000000, 545825600000000), (10405636384000000, 1494853984000000), (-3129984005600000, -928636360160000), (499573395600400, 217742542005800), (-33762254831070, -19901321146465)],
-  [(2769024000000000000, -655424000000000000), (-4400566720000000000, -1604758720000000000), (2555593595200000000, 2656193145600000000), (-662084637632000000, -1560941153216000000), (48980236782640000, 467746445047080000), (10345722249325400, -73215568185872200), (-1824500821610445, 4793159938430260)],
-  [(553804800000000000000, -131084800000000000000), (-944486528000000000000, -86402560000000000000), (811898858560000000000, 266991232640000000000), (-436410750849600000000, -229422629972800000000), (154012103990640000000, 107891528468872000000), (-35020028636754160000, -30147200125406720000), (4702092837395984600, 4736399452006217200), (-284682461696241255, -333357119096424035)],
-  [(110760960000000000000000, -26216960000000000000000), (-166495027200000000000000, 67481088000000000000000), (171907819840000000000000, -92398289024000000000000), (-125151204562240000000000, 80215863154240000000000), (64387862810540800000000, -46546640456955200000000), (-23003252695594560000000, 18119990103352704000000), (5443007272244815160000, -4566393320160524080000), (-767533636598621761400, 676396470947721690200), (50198266494064336370, -45174527577606849410)]
-]
+    q0_0_pList q0_0_sList q0_0_musList q0_0_gLast q0_0_chain q0_0_cert_ok q0_0_err_ok
 
 private lemma stage1d_q0_1_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1723,29 +1477,7 @@ private lemma stage1d_q0_1_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1428140000000) (c2Num := 2327)
     (by norm_num) (by norm_num) (by norm_num)
-    q0_1_pList q0_1_sList q0_1_musList q0_1_gLast q0_1_chain (by decide) (by decide)
-
--- Leaf `q0_2`: q = 0, r ∈ [699/1000, 1], t ∈ [1/2, 5/8]
-private def q0_2_pList : List ZC :=
-  [(46913, -13310), (-74306, 34605), (79739, -47236), (-59709, 40938), (31380, -23759),
-   (-11387, 9266), (2725, -2342), (-388, 348), (25, -23)]
-private def q0_2_musList : List ZC :=
-  [(51, 8), (54, 31), (47, 64), (25, 131), (57, -13), (50, -39), (43, -75), (5, -161)]
-private def q0_2_sList : List ZC :=
-  [(37, 20), (-558, -301), (3769, 1996), (-15020, -7718), (39023, 19081),
-   (-68988, -30882), (84155, 31518), (-70687, -16934), (37235, 0)]
-private def q0_2_gLast : List ZC :=
-  [(120097280000000000000000, -34073600000000000000000), (-190161612800000000000000, 88988441600000000000000), (203784359552000000000000, -121310802944000000000000), (-152273437041280000000000, 104936429162240000000000), (79831134062747200000000, -60835479500835200000000), (-28873811959782640000000, 23714726110619344000000), (6878714876492978080000, -5993571126607879840000), (-973737656520579490400, 890524839979134301600), (62305161962126906940, -58833955548038552960)]
-private def q0_2_chain : List (List ZC) := [
-  [(9382600, -2662000), (-2499043, 303506)],
-  [(1876520000, -532400000), (-1088991000, -86411400), (144357008, 61081009)],
-  [(375304000000, -106480000000), (-340068240000, -112356760000), (74523649000, 85972961600), (-2875594800, -12109655935)],
-  [(75060800000000, -21296000000000), (-91345128000000, -68974176000000), (8687700240000, 64552450760000), (8824247784600, -14333853246000), (-1514475057485, 679444317175)],
-  [(15012160000000000, -4259200000000000), (-22270643200000000, -11605172800000000), (7840876632000000, 15654531520000000), (430468783360000, -6433320239400000), (-619537043021200, 1067633719656800), (77492302153370, -58416501826280)],
-  [(3002432000000000000, -851840000000000000), (-5038627840000000000, -1522600320000000000), (3134309225600000000, 2842609859200000000), (-916476804208000000, -1763596435232000000), (105468641564360000, 551981038452400000), (4837597515118800, -89226931025922800), (-1596371536443580, 5943024875295430)],
-  [(600486400000000000000, -170368000000000000000), (-1072942144000000000000, -42708544000000000000), (957717866240000000000, 256096697600000000000), (-531266396982400000000, -239878319072000000000), (192771963536216000000, 117495094089856000000), (-44966209968173720000, -33670422741310760000), (6164728826505385600, 5388182822807676400), (-377082889580083310, -375277934870971990)],
-  [(120097280000000000000000, -34073600000000000000000), (-190161612800000000000000, 88988441600000000000000), (203784359552000000000000, -121310802944000000000000), (-152273437041280000000000, 104936429162240000000000), (79831134062747200000000, -60835479500835200000000), (-28873811959782640000000, 23714726110619344000000), (6878714876492978080000, -5993571126607879840000), (-973737656520579490400, 890524839979134301600), (62305161962126906940, -58833955548038552960)]
-]
+    q0_1_pList q0_1_sList q0_1_musList q0_1_gLast q0_1_chain q0_1_cert_ok q0_1_err_ok
 
 private lemma stage1d_q0_2_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1761,29 +1493,7 @@ private lemma stage1d_q0_2_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1244522000000) (c2Num := 1705)
     (by norm_num) (by norm_num) (by norm_num)
-    q0_2_pList q0_2_sList q0_2_musList q0_2_gLast q0_2_chain (by decide) (by decide)
-
--- Leaf `q0_3`: q = 0, r ∈ [699/1000, 1], t ∈ [5/8, 3/4]
-private def q0_3_pList : List ZC :=
-  [(49423, -14541), (-80833, 37808), (88649, -51607), (-67431, 44726), (35861, -25957),
-   (-13135, 10123), (3167, -2559), (-453, 380), (29, -25)]
-private def q0_3_musList : List ZC :=
-  [(51, 4), (56, 33), (47, 65), (57, -9), (27, 133), (52, -39), (44, -75), (10, -163)]
-private def q0_3_sList : List ZC :=
-  [(42, 20), (-640, -305), (4324, 2030), (-17185, -7877), (44476, 19554),
-   (-78167, -31788), (94416, 32602), (-77899, -17612), (40233, 0)]
-private def q0_3_gLast : List ZC :=
-  [(126522880000000000000000, -37224960000000000000000), (-208126988800000000000000, 96290265600000000000000), (229070577792000000000000, -131909650944000000000000), (-174731249579520000000000, 114418421616640000000000), (93123800924056000000000, -66454916382184000000000), (-34166989846621576000000, 25946811858153992000000), (8245147111622299360000, -6571929693858829520000), (-1178884328472324792400, 979123109163261466800), (75326785288207790064, -64741664307233399148)]
-private def q0_3_chain : List (List ZC) := [
-  [(9884600, -2908200), (-2578737, 543899)],
-  [(1976920000, -581640000), (-1165255600, -54552800), (162357939, 54639977)],
-  [(395384000000, -116328000000), (-363772960000, -112073280000), (83692669000, 89233591000), (-4079224628, -13121344954)],
-  [(79076800000000, -23265600000000), (-94244528000000, -12225504000000), (38482252040000, 20960938520000), (-6389429377600, -6957349656800), (350607908382, 711203640726)],
-  [(15815360000000000, -4653120000000000), (-24078304000000000, -12334144000000000), (8615060632000000, 17056798536000000), (470898142560000, -7075554792720000), (-682691329482800, 1179883276099600), (85123670690244, -65833350114408)],
-  [(3163072000000000000, -930624000000000000), (-5456587840000000000, -1608067520000000000), (3456115550400000000, 3113681339200000000), (-1019018667256000000, -1966077117768000000), (114921667606400000, 622270532001200000), (6509235503270000, -101145562229890000), (-1858930221430776, 6743157362868732)],
-  [(632614400000000000000, -186124800000000000000), (-1160695936000000000000, -43435648000000000000), (1051918039040000000000, 284247150720000000000), (-589398918108800000000, -271008736198400000000), (215276938713144000000, 134535099537832000000), (-50424996174117600000, -38989890783550800000), (6927724760811714800, 6287228873434156400), (-423943872472200756, -436118690573532408)],
-  [(126522880000000000000000, -37224960000000000000000), (-208126988800000000000000, 96290265600000000000000), (229070577792000000000000, -131909650944000000000000), (-174731249579520000000000, 114418421616640000000000), (93123800924056000000000, -66454916382184000000000), (-34166989846621576000000, 25946811858153992000000), (8245147111622299360000, -6571929693858829520000), (-1178884328472324792400, 979123109163261466800), (75326785288207790064, -64741664307233399148)]
-]
+    q0_2_pList q0_2_sList q0_2_musList q0_2_gLast q0_2_chain q0_2_cert_ok q0_2_err_ok
 
 private lemma stage1d_q0_3_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1799,29 +1509,7 @@ private lemma stage1d_q0_3_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1224120000000) (c2Num := 1749)
     (by norm_num) (by norm_num) (by norm_num)
-    q0_3_pList q0_3_sList q0_3_musList q0_3_gLast q0_3_chain (by decide) (by decide)
-
--- Leaf `q0_4`: q = 0, r ∈ [699/1000, 1], t ∈ [3/4, 1]
-private def q0_4_pList : List ZC :=
-  [(52933, -15436), (-89958, 40134), (101105, -54784), (-78226, 47479), (42126, -27555),
-   (-15578, 10746), (3784, -2716), (-545, 404), (35, -27)]
-private def q0_4_musList : List ZC :=
-  [(51, -9), (59, 3), (53, 35), (48, 64), (28, 135), (54, -39), (45, -75), (15, -163)]
-private def q0_4_sList : List ZC :=
-  [(49, 20), (-742, -302), (4997, 2011), (-19793, -7834), (50984, 19534),
-   (-88981, -31902), (106317, 32866), (-86109, -17821), (43427, 0)]
-private def q0_4_gLast : List ZC :=
-  [(135508480000000000000000, -39516160000000000000000), (-229491008000000000000000, 102945600000000000000000), (257525188800000000000000, -140512442880000000000000), (-198958783218240000000000, 121899366655680000000000), (106946908222188800000000, -70852161343193600000000), (-39470968366893664000000, 27672432910192608000000), (9573879404628996960000, -7001533388607697920000), (-1378561724848922580000, 1041666411573642780000), (88665402165034622400, -69567828140957716800)]
-private def q0_4_chain : List (List ZC) := [
-  [(10586600, -3087200), (-2560659, 1263633)],
-  [(2117320000, -617440000), (-1146002800, 403111600), (154869780, -66872370)],
-  [(423464000000, -123488000000), (-363028920000, 39240440000), (105821010400, 5370709200), (-10548631290, -1876206690)],
-  [(84692800000000, -24697600000000), (-100835288000000, -13326184000000), (41100978400000, 22424451600000), (-6845409368400, -7405580045200), (386257073760, 765170323680)],
-  [(16938560000000000, -4939520000000000), (-25872632000000000, -13407232000000000), (9244548904000000, 18470787352000000), (507391697120000, -7657632737840000), (-730830429034800, 1284520570735600), (92482795631520, -73569474020640)],
-  [(3387712000000000000, -987904000000000000), (-5896567360000000000, -1754108480000000000), (3768913956800000000, 3409115350400000000), (-1118088008120000000, -2168411657320000000), (125082439324320000, 690204558178160000), (7865100035494800, -112580392356207600), (-2124861477297120, 7579580626743840)],
-  [(677542400000000000000, -197580800000000000000), (-1257667712000000000000, -52287616000000000000), (1150686458560000000000, 318515399680000000000), (-648902380960000000000, -304423975472000000000), (237961322529264000000, 151762835606032000000), (-55821031625857440000, -44194100639934720000), (7664627629658880000, 7171916284040220000), (-472849780527417600, -500445739000756800)],
-  [(135508480000000000000000, -39516160000000000000000), (-229491008000000000000000, 102945600000000000000000), (257525188800000000000000, -140512442880000000000000), (-198958783218240000000000, 121899366655680000000000), (106946908222188800000000, -70852161343193600000000), (-39470968366893664000000, 27672432910192608000000), (9573879404628996960000, -7001533388607697920000), (-1378561724848922580000, 1041666411573642780000), (88665402165034622400, -69567828140957716800)]
-]
+    q0_3_pList q0_3_sList q0_3_musList q0_3_gLast q0_3_chain q0_3_cert_ok q0_3_err_ok
 
 private lemma stage1d_q0_4_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1837,29 +1525,7 @@ private lemma stage1d_q0_4_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1234321000000) (c2Num := 2415)
     (by norm_num) (by norm_num) (by norm_num)
-    q0_4_pList q0_4_sList q0_4_musList q0_4_gLast q0_4_chain (by decide) (by decide)
-
--- Leaf `q1_0`: q = 1, r ∈ [699/1000, 1], t ∈ [0, 1]
-private def q1_0_pList : List ZC :=
-  [(67459, -9344), (-127728, 24296), (152660, -33164), (-122907, 28742), (68057, -16681),
-   (-25691, 6505), (6341, -1644), (-925, 244), (61, -16)]
-private def q1_0_musList : List ZC :=
-  [(53, -35), (60, -16), (53, 16), (56, 31), (50, 69), (31, 143), (49, -72), (29, -155)]
-private def q1_0_sList : List ZC :=
-  [(69, 11), (-1023, -175), (6780, 1200), (-26349, -4804), (66230, 12301),
-   (-111918, -20575), (128108, 21555), (-98266, -11681), (46326, 0)]
-private def q1_0_gLast : List ZC :=
-  [(172695040000000000000000, -23920640000000000000000), (-326711590400000000000000, 61974848000000000000000), (390630513792000000000000, -84328341248000000000000), (-314780749400960000000000, 72628196060800000000000), (174577963871563200000000, -41866731100188800000000), (-66028871350382248000000, 16242271012989144000000), (16336018416490651520000, -4083967333140950800000), (-2390346209070931829200, 601862095332009387600), (158265811305042485880, -38922243780519511640)]
-private def q1_0_chain : List (List ZC) := [
-  [(13491800, -1868800), (-3248287, 2856297)],
-  [(2698360000, -373760000), (-1429264600, 899256200), (149196468, -223350412)],
-  [(539672000000, -74752000000), (-434846160000, 156486760000), (119978416600, -69462427400), (-11481019396, 9450428348)],
-  [(107934400000000, -14950400000000), (-119508176000000, 18753632000000), (53198157840000, -9175513080000), (-11168330458200, 2060650689400), (935900364964, -173312386212)],
-  [(21586880000000000, -2990080000000000), (-30329932800000000, -2949227200000000), (17909040976000000, 5473279928000000), (-5526684386160000, -2799767099080000), (887781493471400, 632919789903400), (-58753572896828, -55911505871916)],
-  [(4317376000000000000, -598016000000000000), (-7162761280000000000, -3584076800000000000), (4100296622400000000, 5523262419200000000), (-877838117784000000, -3290617957152000000), (-51483180503200000, 1003692605273040000), (51235589079207200, -157755568227798800), (-6173984579882320, 10135017606275800)],
-  [(863475200000000000000, -119603200000000000000), (-1601046528000000000000, -376661504000000000000), (1429088156800000000000, 764553434880000000000), (-774157052236800000000, -633542093158400000000), (269641924585720000000, 298774456474608000000), (-59496073919160640000, -84438840300169120000), (7613060131543896800, 13445988778120219600), (-427196023237623920, -941142752459041240)],
-  [(172695040000000000000000, -23920640000000000000000), (-326711590400000000000000, 61974848000000000000000), (390630513792000000000000, -84328341248000000000000), (-314780749400960000000000, 72628196060800000000000), (174577963871563200000000, -41866731100188800000000), (-66028871350382248000000, 16242271012989144000000), (16336018416490651520000, -4083967333140950800000), (-2390346209070931829200, 601862095332009387600), (158265811305042485880, -38922243780519511640)]
-]
+    q0_4_pList q0_4_sList q0_4_musList q0_4_gLast q0_4_chain q0_4_cert_ok q0_4_err_ok
 
 private lemma stage1d_q1_0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1875,7 +1541,7 @@ private lemma stage1d_q1_0_closed :
     (hradSq := by unfold PolarBox.radiusSq; norm_num)
     (c1Scaled := 1672964000000) (c2Num := 18000)
     (by norm_num) (by norm_num) (by norm_num)
-    q1_0_pList q1_0_sList q1_0_musList q1_0_gLast q1_0_chain (by decide) (by decide)
+    q1_0_pList q1_0_sList q1_0_musList q1_0_gLast q1_0_chain q1_0_cert_ok q1_0_err_ok
 
 private lemma updateBox_k1 (B B' : PolarBox) :
     updateBox (fun _ : Fin 1 => B) 0 B' = fun _ : Fin 1 => B' := by
