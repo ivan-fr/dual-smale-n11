@@ -21,7 +21,10 @@ jobs:
         run: lake exe cache get
       - name: Build DualSmale11 (pure kernel)
         working-directory: lean
-        run: lake build DualSmale11
+        run: |
+          lake build DualSmale11.ProofTree DualSmale11.Stage1Kernel
+          timeout 120 lake env lean -Dprofiler=true -Dprofiler.threshold=200 DualSmale11/Stage1Verified.lean
+          lake build DualSmale11
       - name: Audit axioms & forbid forbidden keywords
         working-directory: lean
         run: |
