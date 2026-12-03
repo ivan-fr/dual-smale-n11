@@ -30,7 +30,7 @@ namespace DualSmale11
 
 /-! ### Part 1: Elementary Real/Complex Helpers & Pure-Integer Complex Arithmetic -/
 
-private lemma le_of_sq_le_sq_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ^ 2 ≤ b ^ 2) :
+private lemma le_of_sq_le_sq_nonneg {a b : ℝ} (_ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ^ 2 ≤ b ^ 2) :
     a ≤ b := by
   by_contra hlt
   push Not at hlt
@@ -63,18 +63,18 @@ private lemma sq_add_le_young {a b γ : ℝ} (hγ : 0 < γ) :
   linarith
 
 private lemma intPow_eq_pow (b : ℤ) : ∀ n : ℕ, intPow b n = b ^ n
-  | 0 => rfl
+  | 0 => by simp [intPow]
   | n + 1 => by simp only [intPow, intPow_eq_pow b n, pow_succ]; ring
 
 private lemma intAbs_eq_if (x : ℤ) : intAbs x = if x < 0 then -x else x := by
   cases x with
   | ofNat n =>
-    have h : ¬ (Int.ofNat n < 0) := by omega
-    simp [intAbs, h]
+    simp only [intAbs, Int.ofNat_eq_natCast]
+    rw [if_neg (by omega)]
   | negSucc n =>
-    have h : Int.negSucc n < 0 := by omega
-    have hneg : -Int.negSucc n = Int.ofNat (n + 1) := by omega
-    simp [intAbs, h, hneg]
+    simp only [intAbs, Int.ofNat_eq_natCast, Int.negSucc_eq]
+    rw [if_pos (by omega)]
+    omega
 
 private lemma intAbs_cast (x : ℤ) : ((intAbs x : ℤ) : ℝ) = |(x : ℝ)| := by
   rw [intAbs_eq_if]
@@ -101,8 +101,9 @@ private lemma zcToC_sub (D : ℤ) (a b : ZC) :
 
 private lemma zcToC_conj (D : ℤ) (a : ZC) :
     zcToC D (zcConj a) = starRingEnd ℂ (zcToC D a) := by
-  apply Complex.ext <;>
-    simp only [zcToC, zcConj, Complex.conj_re, Complex.conj_im, Int.cast_neg] <;> ring
+  apply Complex.ext
+  · simp only [zcToC, zcConj, Complex.conj_re]
+  · simp only [zcToC, zcConj, Complex.conj_im, Int.cast_neg]; ring
 
 private lemma zcToC_mul (D1 D2 : ℤ) (a b : ZC) :
     zcToC (D1 * D2) (zcMul a b) = zcToC D1 a * zcToC D2 b := by
@@ -119,7 +120,7 @@ private lemma zcToC_scale_cancel {S D : ℤ} (hD : (D : ℝ) ≠ 0) (a : ZC) :
   · rw [mul_comm (D : ℝ) (a.2 : ℝ), mul_div_mul_right _ _ hD]
 
 private lemma zcToC_scale_div (D1 D2 : ℤ) (s : ℤ) (a : ZC) :
-    zcToC (D1 * D2) (zcScale s a) = (((s : ℝ) / (D1 : ℝ)) : ℂ) * zcToC D2 a := by
+    zcToC (D1 * D2) (zcScale s a) = Complex.ofReal ((s : ℝ) / (D1 : ℝ)) * zcToC D2 a := by
   apply Complex.ext <;>
     simp only [zcToC, zcScale, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
       Int.cast_mul, zero_mul, sub_zero, add_zero, div_mul_div_comm]
@@ -128,6 +129,7 @@ private lemma norm_zcToC_le_l1 {D : ℤ} (hD : (0 : ℝ) < (D : ℝ)) (a : ZC) :
     ‖zcToC D a‖ ≤ (zcL1 a : ℝ) / (D : ℝ) := by
   have h1 := norm_le_abs_re_add_abs_im (zcToC D a)
   simp only [zcToC] at h1
+  change ‖zcToC D a‖ ≤ |(a.1 : ℝ) / (D : ℝ)| + |(a.2 : ℝ) / (D : ℝ)| at h1
   rw [abs_div, abs_div, abs_of_pos hD] at h1
   have h2 : (zcL1 a : ℝ) / (D : ℝ) = |(a.1 : ℝ)| / (D : ℝ) + |(a.2 : ℝ)| / (D : ℝ) := by
     simp only [zcL1, Int.cast_add, intAbs_cast]; ring
@@ -143,7 +145,7 @@ private lemma norm_zcToC_lt_one {D : ℤ} (hD : (0 : ℝ) < (D : ℝ)) {a : ZC}
     have hlhs : (a.1 : ℝ) / (D : ℝ) * ((a.1 : ℝ) / (D : ℝ)) +
         (a.2 : ℝ) / (D : ℝ) * ((a.2 : ℝ) / (D : ℝ)) =
         ((zcNormSq a : ℤ) : ℝ) / (D : ℝ) ^ 2 := by
-      simp only [zcNormSq, Int.cast_add, Int.cast_mul, div_mul_div_comm, ← add_div, ← sq]
+      simp only [zcNormSq, Int.cast_add, Int.cast_mul]; ring
     rw [hlhs, one_pow, div_lt_one hD2]
     simpa [Int.cast_mul, sq] using hlt_r
   by_contra hge
@@ -185,7 +187,7 @@ private lemma evalCoeffVec_eq_evalList : ∀ {d : ℕ} (l : List ℂ) (z : ℂ),
       unfold evalCoeffVec evalList listGetD
       rw [Fin.sum_univ_castSucc]
       have hf0 : (Fin.last 0 : Fin 1) = 0 := rfl
-      rw [hf0]; simp
+      rw [hf0]; simp [evalList]
   | d + 1, a :: as, z, hlen => by
       have hlen' : as.length = d + 1 := by simp at hlen; omega
       unfold evalCoeffVec
@@ -246,7 +248,7 @@ private lemma evalList_zcMulOneSubGo {S Dmu : ℤ} (hDmu : (Dmu : ℝ) ≠ 0) (�
   | prev, [], z => by
       simp only [zcMulOneSubGo, List.map_cons, List.map_nil, evalList, zcToC_sub, zcToC_zero,
         mul_zero, add_zero]
-      rw [mul_comm S Dmu, zcToC_mul]; ring
+      rw [mul_comm S Dmu, zcToC_mul]
   | prev, c :: cs, z => by
       simp only [zcMulOneSubGo, List.map_cons, evalList]
       rw [evalList_zcMulOneSubGo hDmu μ c cs z, zcToC_sub, zcToC_scale_cancel hDmu,
@@ -278,7 +280,7 @@ private lemma evalList_zcExpandRootProdFold {Dmu : ℤ} (hDmu : (Dmu : ℝ) ≠ 
         simp only [List.length_cons]; ring
       rw [hpow, zcExpandRootProdFold, evalList_zcExpandRootProdFold hDmu μs (S * Dmu),
         zcMulOneSubList, evalList_zcMulOneSubGo hDmu μ (0, 0), zcToC_zero, zero_add]
-      unfold prodOneSubList
+      simp only [prodOneSubList]
       ring
 
 /-- Complex inner product `∑ a_k * conj(b_k)` on `List ℂ`. -/
@@ -352,11 +354,11 @@ private lemma norm_evalList_sq_eq_evalHermList :
         congr 1; ring
       cases as with
       | nil =>
-        simp only [dotC, autoCorrListGo, evalList, evalHermList, List.tail_nil,
+        simp only [dotC, autoCorrListGo, evalList, List.tail_nil,
           mul_zero, add_zero, Complex.zero_re]
         linarith
       | cons b bs =>
-        simp only [autoCorrListGo, evalHermList, List.tail_cons, mul_add, Complex.add_re]
+        simp only [autoCorrListGo, List.tail_cons, mul_add, Complex.add_re]
         linarith
 
 private lemma zcToC_zcDot (D : ℤ) : ∀ (xs ys : List ZC),
@@ -373,7 +375,7 @@ private lemma zcToC_zcAutoCorrListGo (D : ℤ) (orig : List ZC) : ∀ (cur : Lis
   | [] => rfl
   | c :: cs => by
       simp only [zcAutoCorrListGo, List.map_cons, autoCorrListGo]
-      rw [← List.map_cons, zcToC_zcDot, zcToC_zcAutoCorrListGo D orig cs]
+      rw [zcToC_zcDot, List.map_cons, zcToC_zcAutoCorrListGo D orig cs]
 
 private lemma zcToC_zcAutoCorrList (D : ℤ) (p : List ZC) :
     (zcAutoCorrList p).map (zcToC (D * D)) = autoCorrList (p.map (zcToC D)) :=
@@ -441,6 +443,8 @@ private lemma err_of_checkErrList {D Q : ℤ}
       have hhead : ‖(⟨(nr : ℝ) / (Q : ℝ), (ni : ℝ) / (Q : ℝ)⟩ : ℂ) - zcToC D c‖ ≤ 1 / (D : ℝ) := by
         have h1 := norm_le_abs_re_add_abs_im ((⟨(nr : ℝ) / (Q : ℝ), (ni : ℝ) / (Q : ℝ)⟩ : ℂ) - zcToC D c)
         simp only [zcToC, Complex.sub_re, Complex.sub_im] at h1
+        change ‖(⟨(nr : ℝ) / (Q : ℝ), (ni : ℝ) / (Q : ℝ)⟩ : ℂ) - zcToC D c‖ ≤
+          |(nr : ℝ) / (Q : ℝ) - (c.1 : ℝ) / (D : ℝ)| + |(ni : ℝ) / (Q : ℝ) - (c.2 : ℝ) / (D : ℝ)| at h1
         have hhalf : 1 / (2 * (D : ℝ)) + 1 / (2 * (D : ℝ)) = 1 / (D : ℝ) := by
           rw [← add_div, show (1 : ℝ) + 1 = 2 * 1 by norm_num,
             mul_div_mul_left 1 (D : ℝ) (by norm_num : (2 : ℝ) ≠ 0)]
@@ -513,7 +517,7 @@ private lemma evalList_zcComb3 {D C2D c2Num : ℤ} (hC2D : (C2D : ℝ) ≠ 0) :
     ∀ (a b c : List ZC) (z : ℂ), a.length = b.length → b.length = c.length →
       evalList ((zcComb3 C2D c2Num a b c).map (zcToC (C2D * (D * D)))) z =
         evalList (a.map (zcToC (D * D))) z -
-        (((c2Num : ℝ) / (C2D : ℝ)) : ℂ) * evalList (b.map (zcToC (D * D))) z -
+        Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * evalList (b.map (zcToC (D * D))) z -
         evalList (c.map (zcToC (D * D))) z
   | [], [], [], _, _, _ => by simp [zcComb3, evalList]
   | a :: as, b :: bs, c :: cs, z, hab, hbc => by
@@ -524,7 +528,7 @@ private lemma evalList_zcComb3 {D C2D c2Num : ℤ} (hC2D : (C2D : ℝ) ≠ 0) :
       have h1 : zcToC (C2D * (D * D)) (zcScale C2D a) = zcToC (D * D) a := by
         rw [mul_comm C2D (D * D), zcToC_scale_cancel hC2D]
       have h2 : zcToC (C2D * (D * D)) (zcScale c2Num b) =
-          (((c2Num : ℝ) / (C2D : ℝ)) : ℂ) * zcToC (D * D) b :=
+          Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * zcToC (D * D) b :=
         zcToC_scale_div C2D (D * D) c2Num b
       have h3 : zcToC (C2D * (D * D)) (zcScale C2D c) = zcToC (D * D) c := by
         rw [mul_comm C2D (D * D), zcToC_scale_cancel hC2D]
@@ -584,7 +588,7 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
                  (zcSub (zcSub (zcScale C2D a0) (zcScale c2Num b0)) (zcScale C2D c0)).2) ::
                 zcComb3 C2D c2Num as' bs' cs' := by
               unfold zcResList
-              change match zcComb3 C2D c2Num ap ap1 asL with | [] => [] | r0 :: rs => (r0.1 - c1Scaled, r0.2) :: rs = _
+              change (match zcComb3 C2D c2Num ap ap1 asL with | [] => [] | r0 :: rs => (r0.1 - c1Scaled, r0.2) :: rs) = _
               rw [hap_eq, hap1_eq, has_eq]
               rfl
             rw [hres_eq] at hres
@@ -598,16 +602,24 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
             rw [← zcToC_zcAutoCorrList, show zcAutoCorrList p1 = b0 :: bs' from hap1_eq] at hnorm_p1
             rw [← zcToC_zcAutoCorrList, show zcAutoCorrList s = c0 :: cs' from has_eq] at hnorm_s
             simp only [List.map_cons, evalHermList] at hnorm_p hnorm_p1 hnorm_s
+            have hnorm_p' : ‖evalList ((p0 :: ps).map (zcToC D)) z‖ ^ 2 =
+                (zcToC (D * D) a0).re + 2 * (z * evalList (as'.map (zcToC (D * D))) z).re := hnorm_p
             have has'_len : as'.length = bs'.length := by
               rw [hap_eq] at hap_len; rw [hap1_eq] at hap1_len; simp at hap_len hap1_len; omega
             have hbs'_len : bs'.length = cs'.length := by
               rw [hap1_eq] at hap1_len; rw [has_eq] at has_len; simp at hap1_len has_len; omega
             have hrs_eval := evalList_zcComb3 (D := D) (C2D := C2D) (c2Num := c2Num) hC2D_ne as' bs' cs' z has'_len hbs'_len
             have hr0_c : zcToC scale r0_base =
-                zcToC (D * D) a0 - (((c2Num : ℝ) / (C2D : ℝ)) : ℂ) * zcToC (D * D) b0 - zcToC (D * D) c0 := by
+                zcToC (D * D) a0 - Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * zcToC (D * D) b0 - zcToC (D * D) c0 := by
               dsimp only [r0_base, scale]
-              rw [zcToC_sub, zcToC_sub, zcToC_scale_div]
-              rw [mul_comm C2D (D * D), zcToC_scale_cancel hC2D_ne, zcToC_scale_cancel hC2D_ne]
+              have h1 : zcToC (C2D * (D * D)) (zcScale C2D a0) = zcToC (D * D) a0 := by
+                rw [mul_comm C2D (D * D), zcToC_scale_cancel hC2D_ne]
+              have h2 : zcToC (C2D * (D * D)) (zcScale c2Num b0) =
+                  Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * zcToC (D * D) b0 :=
+                zcToC_scale_div C2D (D * D) c2Num b0
+              have h3 : zcToC (C2D * (D * D)) (zcScale C2D c0) = zcToC (D * D) c0 := by
+                rw [mul_comm C2D (D * D), zcToC_scale_cancel hC2D_ne]
+              rw [zcToC_sub, zcToC_sub, h1, h2, h3]
             have hr0_re : ((r0_base.1 - c1Scaled : ℤ) : ℝ) / (scale : ℝ) =
                 (zcToC (D * D) a0).re - ((c2Num : ℝ) / (C2D : ℝ)) * (zcToC (D * D) b0).re -
                 (zcToC (D * D) c0).re - (c1Scaled : ℝ) / ((C2D : ℝ) * (D : ℝ) ^ 2) := by
@@ -617,10 +629,11 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
                 have h := congrArg Complex.re hr0_c
                 simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
                   zero_mul, sub_zero] at h
+                change (r0_base.1 : ℝ) / (scale : ℝ) = _ at h
                 exact h
               have hdiv : ((r0_base.1 - c1Scaled : ℤ) : ℝ) / (scale : ℝ) =
                   (r0_base.1 : ℝ) / (scale : ℝ) - (c1Scaled : ℝ) / ((C2D : ℝ) * (D : ℝ) ^ 2) := by
-                simp only [scale, Int.cast_sub, Int.cast_mul, ← sq, sub_div]
+                simp only [scale, Int.cast_sub, Int.cast_mul]; ring
               linarith
             have htail_re : (z * evalList (rs.map (zcToC scale)) z).re =
                 (z * evalList (as'.map (zcToC (D * D))) z).re -
@@ -628,8 +641,8 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
                 (z * evalList (cs'.map (zcToC (D * D))) z).re := by
               dsimp only [rs, scale]
               rw [hrs_eval, mul_sub, mul_sub]
-              have hmul_c : z * ((((c2Num : ℝ) / (C2D : ℝ)) : ℂ) * evalList (bs'.map (zcToC (D * D))) z) =
-                  (((c2Num : ℝ) / (C2D : ℝ)) : ℂ) * (z * evalList (bs'.map (zcToC (D * D))) z) := by ring
+              have hmul_c : z * (Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * evalList (bs'.map (zcToC (D * D))) z) =
+                  Complex.ofReal ((c2Num : ℝ) / (C2D : ℝ)) * (z * evalList (bs'.map (zcToC (D * D))) z) := by ring
               rw [hmul_c]
               simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
                 zero_mul, sub_zero]
@@ -649,6 +662,13 @@ private lemma circle_bound_and_zero_free_of_checkIntCertList {d : ℕ} {D Dmu dm
                 simp only [Int.cast_sub, Int.cast_mul, Int.cast_ofNat]; ring
               linarith
             have hs_nn : 0 ≤ ‖evalList (s.map (zcToC D)) z‖ ^ 2 := sq_nonneg _
+            have hcomb :
+                ‖evalList ((p0 :: ps).map (zcToC D)) z‖ ^ 2 -
+                ((c2Num : ℝ) / (C2D : ℝ)) * ‖evalList (p1.map (zcToC D)) z‖ ^ 2 -
+                ‖evalList (s.map (zcToC D)) z‖ ^ 2 - (c1Scaled : ℝ) / ((C2D : ℝ) * (D : ℝ) ^ 2) =
+                ((r0_base.1 - c1Scaled : ℤ) : ℝ) / (scale : ℝ) +
+                  2 * (z * evalList (rs.map (zcToC scale)) z).re := by
+              rw [hnorm_p', hnorm_p1, hnorm_s, hr0_re, htail_re]; ring
             linarith
     · -- Part B: Zero-free factored polynomial `g` within `1 / 2` on the unit circle
       have hg_eq : gLast = zcExpandRootProdFold Dmu [p0] μs :=
@@ -1083,8 +1103,8 @@ private lemma checkA1bSpecList_get : ∀ (k : ℕ) (ns cs : List ℤ),
 
 private lemma listGetD_makeCList (Q : ℤ) : ∀ (nRe nIm : List ℤ) (i : ℕ),
     i < nRe.length → nRe.length = nIm.length →
-    listGetD 0 (makeCList Q nRe nIm) i =
-      ⟨(listGetD 0 nRe i : ℝ) / (Q : ℝ), (listGetD 0 nIm i : ℝ) / (Q : ℝ)⟩
+    listGetD (0 : ℂ) (makeCList Q nRe nIm) i =
+      ⟨((listGetD (0 : ℤ) nRe i : ℤ) : ℝ) / (Q : ℝ), ((listGetD (0 : ℤ) nIm i : ℤ) : ℝ) / (Q : ℝ)⟩
   | [], [], _, hi, _ => by simp at hi
   | nr :: nrs, ni :: nis, 0, _, _ => by simp [makeCList, listGetD]
   | _ :: nrs, _ :: nis, i + 1, hi, hlen => by
@@ -1093,7 +1113,7 @@ private lemma listGetD_makeCList (Q : ℤ) : ∀ (nRe nIm : List ℤ) (i : ℕ),
   | [], _ :: _, _, _, h => by simp at h
   | _ :: _, [], _, _, h => by simp at h
 
-private lemma listGetD_zeroList10 (r : Fin 10) : listGetD 0 zeroList10 r.val = 0 := by
+private lemma listGetD_zeroList10 (r : Fin 10) : listGetD (0 : ℤ) zeroList10 r.val = 0 := by
   fin_cases r <;> rfl
 
 /-- **STAGE 1b PURE-KERNEL THEOREM** (discharges `hStage1b` / `stage1b.bin` completely inside Lean 4):
@@ -1113,23 +1133,23 @@ theorem stage1b_closed :
     (fun _ => 1) hα
   have hcoeff : ∀ r : Fin 10,
       kvarComboPolyVec 11 1 9 (7 / 10) (prependOne (Fin.elim0 : Fin 0 → ℂ)) (fun _ => 1) r =
-        listGetD 0 (makeCList Q1b a1bNumList zeroList10) r.val := by
+        listGetD (0 : ℂ) (makeCList Q1b a1bNumList zeroList10) r.val := by
     intro r
-    have hsp := checkA1bSpecList_get 0 a1bNumList choose9List a1bNumList_spec r.val (by simpa [a1bNumList] using r.isLt)
+    have hsp := checkA1bSpecList_get 0 a1bNumList choose9List a1bNumList_spec r.val (by simp [a1bNumList])
     simp only [Nat.zero_add, choose9List_eq r] at hsp
     have hsp_c :
-        (listGetD 0 a1bNumList r.val : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val =
+        ((listGetD (0 : ℤ) a1bNumList r.val : ℤ) : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val =
         (Nat.choose 9 r.val : ℂ) * (7 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1b : ℂ) := by
-      have hc : ((listGetD 0 a1bNumList r.val * (((r.val + 1) * (r.val + 2) : ℕ) : ℤ) * (10 : ℤ) ^ r.val : ℤ) : ℂ) =
+      have hc : ((listGetD (0 : ℤ) a1bNumList r.val * (((r.val + 1) * (r.val + 2) : ℕ) : ℤ) * (10 : ℤ) ^ r.val : ℤ) : ℂ) =
           (((Nat.choose 9 r.val : ℤ) * (7 : ℤ) ^ r.val * 11 * (-1 : ℤ) ^ r.val * Q1b : ℤ) : ℂ) := by
         exact_mod_cast hsp
-      push_cast at hc; exact hc
+      push_cast at hc ⊢; exact hc
     have hQ_ne : (Q1b : ℂ) ≠ 0 := by unfold Q1b; norm_num
     have hd1 : (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) ≠ 0 :=
       mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (Nat.cast_ne_zero.mpr (by omega))
     have hd2 : (10 : ℂ) ^ r.val ≠ 0 := pow_ne_zero r.val (by norm_num)
     have hval : kvarComboPolyVec 11 1 9 (7 / 10) (prependOne (Fin.elim0 : Fin 0 → ℂ)) (fun _ => 1) r =
-        (listGetD 0 a1bNumList r.val : ℂ) / (Q1b : ℂ) := by
+        ((listGetD (0 : ℤ) a1bNumList r.val : ℤ) : ℂ) / (Q1b : ℂ) := by
       unfold kvarComboPolyVec
       have hsum1 :
           (∑ i : Fin 1, (1 : ℂ) * kvarSlotCoeff 11 1 (prependOne (Fin.elim0 : Fin 0 → ℂ)) i r.val) =
@@ -1141,21 +1161,21 @@ theorem stage1b_closed :
       have h710 : (((7 / 10 : ℝ) : ℂ)) ^ r.val = (7 : ℂ) ^ r.val / (10 : ℂ) ^ r.val := by
         push_cast; exact div_pow 7 10 r.val
       rw [h710]; symm; rw [div_eq_iff hQ_ne]
-      have hmul : (listGetD 0 a1bNumList r.val : ℂ) *
+      have hmul : ((listGetD (0 : ℤ) a1bNumList r.val : ℤ) : ℂ) *
             ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val) =
           ((Nat.choose 9 r.val : ℂ) * ((7 : ℂ) ^ r.val / (10 : ℂ) ^ r.val) *
             ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) * (Q1b : ℂ)) *
             ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val) := by
-        calc (listGetD 0 a1bNumList r.val : ℂ) * ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val)
-            = (listGetD 0 a1bNumList r.val : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val := by ring
+        calc ((listGetD (0 : ℤ) a1bNumList r.val : ℤ) : ℂ) * ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val)
+            = ((listGetD (0 : ℤ) a1bNumList r.val : ℤ) : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (10 : ℂ) ^ r.val := by ring
           _ = (Nat.choose 9 r.val : ℂ) * (7 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1b : ℂ) := hsp_c
           _ = (Nat.choose 9 r.val : ℂ) * (((7 : ℂ) ^ r.val / (10 : ℂ) ^ r.val) * (10 : ℂ) ^ r.val) *
               (((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) *
                 (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) * (Q1b : ℂ) := by
-              rw [div_mul_cancel₀ _ hd2, div_mul_cancel₀ _ hd1]
+              rw [div_mul_cancel₀ _ hd2, div_mul_cancel₀ _ hd1]; ring
           _ = _ := by ring
       exact mul_right_cancel₀ (mul_ne_zero hd1 hd2) hmul
-    rw [hval, listGetD_makeCList Q1b a1bNumList zeroList10 r.val (by simpa [a1bNumList] using r.isLt) rfl,
+    rw [hval, listGetD_makeCList Q1b a1bNumList zeroList10 r.val (by simp [a1bNumList]) rfl,
       listGetD_zeroList10 r]
     apply Complex.ext
     · rw [← Complex.ofReal_intCast, ← Complex.ofReal_intCast, ← Complex.ofReal_div, Complex.ofReal_re]
@@ -1164,10 +1184,10 @@ theorem stage1b_closed :
   have heq_f : evalCoeffVec (kvarComboPolyVec 11 1 9 (7 / 10) (prependOne (Fin.elim0 : Fin 0 → ℂ)) (fun _ => 1)) ζ =
       evalList (makeCList Q1b a1bNumList zeroList10) ζ := by
     have hfun : kvarComboPolyVec 11 1 9 (7 / 10) (prependOne (Fin.elim0 : Fin 0 → ℂ)) (fun _ => 1) =
-        fun r : Fin 10 => listGetD 0 (makeCList Q1b a1bNumList zeroList10) r.val := funext hcoeff
+        fun r : Fin 10 => listGetD (0 : ℂ) (makeCList Q1b a1bNumList zeroList10) r.val := funext hcoeff
     rw [hfun]
     exact evalCoeffVec_eq_evalList (makeCList Q1b a1bNumList zeroList10) ζ
-      (by rw [makeCList_length _ _ _ rfl]; rfl)
+      (by rw [makeCList_length Q1b a1bNumList zeroList10 rfl]; rfl)
   rw [heq_f]
   exact cert_disk_gt_one_const_list
     (d := 9) (D := 10000) (Dmu := 200) (dmuPow := 512000000000000000000) (Q := Q1b) (c1Scaled := 102010000) (m := 101 / 100)
@@ -1252,7 +1272,7 @@ private lemma listGetD_scaleIntList (a : ℤ) : ∀ (xs : List ℤ) (i : ℕ),
       simp only [scaleIntList, listGetD]
       exact listGetD_scaleIntList a xs i (by simp at hi; omega)
 
-private lemma listGetD_zeroList9 (r : Fin 9) : listGetD 0 zeroList9 r.val = 0 := by
+private lemma listGetD_zeroList9 (r : Fin 9) : listGetD (0 : ℤ) zeroList9 r.val = 0 := by
   fin_cases r <;> rfl
 
 /-- Pure-`Q_0` slot weight vector `α = (1, 0)` matching every leaf of `stage1d_q0.bin` & `stage1d_q1.bin`. -/
@@ -1291,13 +1311,13 @@ private lemma stage1d_leaf_of_int_cert
   have hQ1d_ne : (Q1d : ℂ) ≠ 0 := by unfold Q1d; norm_num
   have hvcDen_r_ne : (vcDen : ℝ) ≠ 0 := ne_of_gt hvcDen
   have hnFcRe_len : nFcRe.length = 9 := by
-    dsimp only [nFcRe]; rw [linCombList_length _ _ _ _ rfl]; rfl
+    dsimp only [nFcRe]; rw [linCombList_length vcDen vcReNum p0Num1dList p1Num1dList rfl]; rfl
   have hnFcIm_len : nFcIm.length = 9 := by
     dsimp only [nFcIm]; rw [scaleIntList_length]; rfl
   have hfcList_len : fcList.length = 9 := by
     dsimp only [fcList]; rw [makeCList_length _ _ _ (by rw [hnFcRe_len, hnFcIm_len])]; exact hnFcRe_len
   have hf1List_len : f1List.length = 9 := by
-    dsimp only [f1List]; rw [makeCList_length _ _ _ rfl]; rfl
+    dsimp only [f1List]; rw [makeCList_length Q1d p1Num1dList zeroList9 rfl]; rfl
   have hpoly_eq : ∀ ζ : ℂ,
       evalCoeffVec (kvarComboPolyVec 11 2 8 (13 / 20) (prependOne v) alpha10) ζ =
         evalList fcList ζ + (v 0 - B.center) * evalList f1List ζ := by
@@ -1307,23 +1327,23 @@ private lemma stage1d_leaf_of_int_cert
     unfold evalCoeffVec
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl; intro r _
-    have hsp0 := checkP0SpecList_get 0 p0Num1dList choose8List p0Num1dList_spec r.val (by simpa [p0Num1dList] using r.isLt)
-    have hsp1 := checkP1SpecList_get 0 p1Num1dList choose8List p1Num1dList_spec r.val (by simpa [p1Num1dList] using r.isLt)
+    have hsp0 := checkP0SpecList_get 0 p0Num1dList choose8List p0Num1dList_spec r.val (by simp [p0Num1dList])
+    have hsp1 := checkP1SpecList_get 0 p1Num1dList choose8List p1Num1dList_spec r.val (by simp [p1Num1dList])
     simp only [Nat.zero_add, choose8List_eq r] at hsp0 hsp1
     have hsp0_c :
-        (listGetD 0 p0Num1dList r.val : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val =
+        ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val =
         (Nat.choose 8 r.val : ℂ) * (13 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1d : ℂ) := by
-      have hc : ((listGetD 0 p0Num1dList r.val * (((r.val + 1) * (r.val + 2) : ℕ) : ℤ) * (20 : ℤ) ^ r.val : ℤ) : ℂ) =
+      have hc : ((listGetD (0 : ℤ) p0Num1dList r.val * (((r.val + 1) * (r.val + 2) : ℕ) : ℤ) * (20 : ℤ) ^ r.val : ℤ) : ℂ) =
           (((Nat.choose 8 r.val : ℤ) * (13 : ℤ) ^ r.val * 11 * (-1 : ℤ) ^ r.val * Q1d : ℤ) : ℂ) := by
         exact_mod_cast hsp0
-      push_cast at hc; exact hc
+      push_cast at hc ⊢; exact hc
     have hsp1_c :
-        (listGetD 0 p1Num1dList r.val : ℂ) * (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val =
+        ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) * (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val =
         -((Nat.choose 8 r.val : ℂ) * (13 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1d : ℂ)) := by
-      have hc : ((listGetD 0 p1Num1dList r.val * (((r.val + 2) * (r.val + 3) : ℕ) : ℤ) * (20 : ℤ) ^ r.val : ℤ) : ℂ) =
+      have hc : ((listGetD (0 : ℤ) p1Num1dList r.val * (((r.val + 2) * (r.val + 3) : ℕ) : ℤ) * (20 : ℤ) ^ r.val : ℤ) : ℂ) =
           (-((Nat.choose 8 r.val : ℤ) * (13 : ℤ) ^ r.val * 11 * (-1 : ℤ) ^ r.val * Q1d) : ℤ) := by
         exact_mod_cast hsp1
-      push_cast at hc; exact hc
+      push_cast at hc ⊢; exact hc
     have hd1 : (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) ≠ 0 :=
       mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (Nat.cast_ne_zero.mpr (by omega))
     have hd2 : (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) ≠ 0 :=
@@ -1332,48 +1352,48 @@ private lemma stage1d_leaf_of_int_cert
     have hterm0 :
         (Nat.choose 8 r.val : ℂ) * (((13 / 20 : ℝ) : ℂ)) ^ r.val *
           ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) =
-        (listGetD 0 p0Num1dList r.val : ℂ) / (Q1d : ℂ) := by
+        ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ) := by
       have h1320 : (((13 / 20 : ℝ) : ℂ)) ^ r.val = (13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val := by
         push_cast; exact div_pow 13 20 r.val
       rw [h1320]; symm; rw [div_eq_iff hQ1d_ne]
-      have hmul : (listGetD 0 p0Num1dList r.val : ℂ) *
+      have hmul : ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) *
             ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val) =
           ((Nat.choose 8 r.val : ℂ) * ((13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val) *
             ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) * (Q1d : ℂ)) *
             ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val) := by
-        calc (listGetD 0 p0Num1dList r.val : ℂ) * ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val)
-            = (listGetD 0 p0Num1dList r.val : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val := by ring
+        calc ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) * ((((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val)
+            = ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) * (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val := by ring
           _ = (Nat.choose 8 r.val : ℂ) * (13 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1d : ℂ) := hsp0_c
           _ = (Nat.choose 8 r.val : ℂ) * (((13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val) * (20 : ℂ) ^ r.val) *
               (((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) *
                 (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ))) * (Q1d : ℂ) := by
-              rw [div_mul_cancel₀ _ h20, div_mul_cancel₀ _ hd1]
+              rw [div_mul_cancel₀ _ h20, div_mul_cancel₀ _ hd1]; ring
           _ = _ := by ring
       exact mul_right_cancel₀ (mul_ne_zero hd1 h20) hmul
     have hterm1 :
         -((Nat.choose 8 r.val : ℂ) * (((13 / 20 : ℝ) : ℂ)) ^ r.val *
           ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)))) =
-        (listGetD 0 p1Num1dList r.val : ℂ) / (Q1d : ℂ) := by
+        ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ) := by
       have h1320 : (((13 / 20 : ℝ) : ℂ)) ^ r.val = (13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val := by
         push_cast; exact div_pow 13 20 r.val
       rw [h1320]; symm; rw [div_eq_iff hQ1d_ne]
-      have hmul : (listGetD 0 p1Num1dList r.val : ℂ) *
+      have hmul : ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) *
             ((((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val) =
           (-((Nat.choose 8 r.val : ℂ) * ((13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val) *
             ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)))) * (Q1d : ℂ)) *
             ((((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val) := by
-        calc (listGetD 0 p1Num1dList r.val : ℂ) * ((((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val)
-            = (listGetD 0 p1Num1dList r.val : ℂ) * (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val := by ring
+        calc ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) * ((((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val)
+            = ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) * (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)) * (20 : ℂ) ^ r.val := by ring
           _ = -((Nat.choose 8 r.val : ℂ) * (13 : ℂ) ^ r.val * 11 * (-1 : ℂ) ^ r.val * (Q1d : ℂ)) := hsp1_c
           _ = -((Nat.choose 8 r.val : ℂ) * (((13 : ℂ) ^ r.val / (20 : ℂ) ^ r.val) * (20 : ℂ) ^ r.val) *
               (((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ))) *
                 (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ))) * (Q1d : ℂ)) := by
-              rw [div_mul_cancel₀ _ h20, div_mul_cancel₀ _ hd2]
+              rw [div_mul_cancel₀ _ h20, div_mul_cancel₀ _ hd2]; ring
           _ = _ := by ring
       exact mul_right_cancel₀ (mul_ne_zero hd2 h20) hmul
     have hv_fun : v = (fun _ : Fin 1 => v 0) := funext fun i => by fin_cases i; rfl
     have hk_eq : kvarComboPolyVec 11 2 8 (13 / 20) (prependOne v) alpha10 r =
-        listGetD 0 fcList r.val + (v 0 - B.center) * listGetD 0 f1List r.val := by
+        listGetD (0 : ℂ) fcList r.val + (v 0 - B.center) * listGetD (0 : ℂ) f1List r.val := by
       unfold kvarComboPolyVec
       rw [hv_fun, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
       have hf0 : (Fin.last 0 : Fin 1).castSucc = (0 : Fin 2) := rfl
@@ -1386,40 +1406,40 @@ private lemma stage1d_leaf_of_int_cert
       have hlin : (Nat.choose 8 r.val : ℂ) * (((13 / 20 : ℝ) : ℂ)) ^ r.val *
             ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 1 : ℕ) : ℂ) * ((r.val + 2 : ℕ) : ℂ)) -
              v 0 * ((11 : ℂ) * (-1 : ℂ) ^ r.val / (((r.val + 2 : ℕ) : ℂ) * ((r.val + 3 : ℕ) : ℂ)))) =
-          ((listGetD 0 p0Num1dList r.val : ℂ) / (Q1d : ℂ)) +
-          v 0 * ((listGetD 0 p1Num1dList r.val : ℂ) / (Q1d : ℂ)) := by
+          (((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ)) +
+          v 0 * (((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ)) := by
         rw [← hterm0, ← hterm1]; ring
       rw [hlin]
-      have hp0_ofR : (listGetD 0 p0Num1dList r.val : ℂ) / (Q1d : ℂ) =
-          (((listGetD 0 p0Num1dList r.val : ℝ) / (Q1d : ℝ)) : ℂ) := by
+      have hp0_ofR : ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ) =
+          Complex.ofReal (((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℝ) / (Q1d : ℝ)) := by
         rw [Complex.ofReal_div, Complex.ofReal_intCast, Complex.ofReal_intCast]
-      have hp1_ofR : (listGetD 0 p1Num1dList r.val : ℂ) / (Q1d : ℂ) =
-          (((listGetD 0 p1Num1dList r.val : ℝ) / (Q1d : ℝ)) : ℂ) := by
+      have hp1_ofR : ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ) =
+          Complex.ofReal (((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℝ) / (Q1d : ℝ)) := by
         rw [Complex.ofReal_div, Complex.ofReal_intCast, Complex.ofReal_intCast]
-      have hf1_eq : listGetD 0 f1List r.val = (listGetD 0 p1Num1dList r.val : ℂ) / (Q1d : ℂ) := by
+      have hf1_eq : listGetD (0 : ℂ) f1List r.val = ((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ) := by
         dsimp only [f1List]
-        rw [listGetD_makeCList Q1d p1Num1dList zeroList9 r.val (by simpa [p1Num1dList] using r.isLt) rfl,
+        rw [listGetD_makeCList Q1d p1Num1dList zeroList9 r.val (by simp [p1Num1dList]) rfl,
           listGetD_zeroList9 r, hp1_ofR]
         apply Complex.ext <;> simp
-      have hfc_eq : listGetD 0 fcList r.val =
-          ((listGetD 0 p0Num1dList r.val : ℂ) / (Q1d : ℂ)) +
-          B.center * ((listGetD 0 p1Num1dList r.val : ℂ) / (Q1d : ℂ)) := by
+      have hfc_eq : listGetD (0 : ℂ) fcList r.val =
+          (((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ)) +
+          B.center * (((listGetD (0 : ℤ) p1Num1dList r.val : ℤ) : ℂ) / (Q1d : ℂ)) := by
         dsimp only [fcList]
         rw [listGetD_makeCList (Q1d * vcDen) nFcRe nFcIm r.val (by rw [hnFcRe_len]; exact r.isLt)
           (by rw [hnFcRe_len, hnFcIm_len])]
-        have hre_get : listGetD 0 nFcRe r.val =
-            vcDen * listGetD 0 p0Num1dList r.val + vcReNum * listGetD 0 p1Num1dList r.val :=
-          listGetD_linCombList vcDen vcReNum p0Num1dList p1Num1dList r.val (by simpa [p0Num1dList] using r.isLt) rfl
-        have him_get : listGetD 0 nFcIm r.val = vcImNum * listGetD 0 p1Num1dList r.val :=
-          listGetD_scaleIntList vcImNum p1Num1dList r.val (by simpa [p1Num1dList] using r.isLt)
+        have hre_get : listGetD (0 : ℤ) nFcRe r.val =
+            vcDen * listGetD (0 : ℤ) p0Num1dList r.val + vcReNum * listGetD (0 : ℤ) p1Num1dList r.val :=
+          listGetD_linCombList vcDen vcReNum p0Num1dList p1Num1dList r.val (by simp [p0Num1dList]) rfl
+        have him_get : listGetD (0 : ℤ) nFcIm r.val = vcImNum * listGetD (0 : ℤ) p1Num1dList r.val :=
+          listGetD_scaleIntList vcImNum p1Num1dList r.val (by simp [p1Num1dList])
         rw [hre_get, him_get, hcenter, hp0_ofR, hp1_ofR]
         apply Complex.ext
         · simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
             mul_zero, sub_zero, Int.cast_add, Int.cast_mul, div_mul_div_comm]
-          rw [add_div, mul_comm (vcDen : ℝ) (listGetD 0 p0Num1dList r.val : ℝ),
+          rw [add_div, mul_comm (vcDen : ℝ) ((listGetD (0 : ℤ) p0Num1dList r.val : ℤ) : ℝ),
             mul_div_mul_right _ _ hvcDen_r_ne, mul_comm (Q1d : ℝ) (vcDen : ℝ)]
         · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-            mul_zero, zero_add, add_zero, Int.cast_mul, div_mul_div_comm]
+            mul_zero, zero_add, Int.cast_mul, div_mul_div_comm]
           rw [mul_comm (Q1d : ℝ) (vcDen : ℝ)]
       rw [hfc_eq, hf1_eq]; ring
     rw [hk_eq]; ring
@@ -1553,8 +1573,12 @@ theorem stage1d_q0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => PolarBox.fullQuad 0 R1b 1) R1d 0 true false := by
   apply boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
-  apply boxNodeClosed_subbox_k1 (B' := ⟨0, 699 / 1000, 1, 0, 1⟩)
-    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num) le_rfl le_rfl le_rfl
+  apply boxNodeClosed_subbox_k1
+    (B := PolarBox.fullQuad 0 R1b 1) (B' := ⟨0, 699 / 1000, 1, 0, 1⟩)
+    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
   apply BoxNodeClosed.of_splitT 0 (1 / 2)
   · rw [updateBox_k1]
     apply BoxNodeClosed.of_splitT 0 (1 / 4)
@@ -1574,8 +1598,12 @@ theorem stage1d_q1_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => PolarBox.fullQuad 1 R1b 1) R1d 0 true false := by
   apply boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
-  apply boxNodeClosed_subbox_k1 (B' := ⟨1, 699 / 1000, 1, 0, 1⟩)
-    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num) le_rfl le_rfl le_rfl
+  apply boxNodeClosed_subbox_k1
+    (B := PolarBox.fullQuad 1 R1b 1) (B' := ⟨1, 699 / 1000, 1, 0, 1⟩)
+    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
+    (by unfold PolarBox.fullQuad; norm_num)
   exact stage1d_q1_0_closed
 
 /-! ### Part 8: Exact Reduction of `hQ0` & `hQ1` to the 2,048 Task Roots -/
@@ -1625,10 +1653,11 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => PolarBox.fullQuad q1 R1b 1) 1 0 true false := by
   apply BoxNodeClosed.of_rcut_drop (rCut := R1d) (fun hf => absurd hf (by decide)) hStage1d
-  intro q2 v z hv hz hord htail hout hw1
+  intro q2 v z hv _ hord htail hout hw1
   have hv0_mem : (polarBoxOfDyadic q1 r1bI scaleI 0 scaleI).mem (v 0) := by
     have h := hv 0
     simp only [snocVec, Fin.val_zero, Nat.zero_lt_one, ↓reduceDIte] at h
+    unfold R1b at h
     rwa [← fullQuad_eq_polarBoxOfDyadic q1 r1bI]
   rcases polarBoxOfDyadic_grid4_cover (by unfold r1bI scaleI; omega) hv0_mem with ⟨ir1, it1, hb1⟩
   set r1Hi : ℕ := grid4End r1bI scaleI (ir1.val + 1)
@@ -1638,10 +1667,10 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
       (grid4End 0 scaleI it1.val) (grid4End 0 scaleI (it1.val + 1))).Valid := by
     have hS : (0 : ℝ) < (scaleI : ℝ) := by unfold scaleI; norm_num
     refine ⟨div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast (by unfold r1Hi grid4End r1bI scaleI; omega)) (le_of_lt hS),
+      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono r1bI scaleI (Nat.le_succ ir1.val)) (le_of_lt hS),
       div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast (by unfold grid4End scaleI; omega)) (le_of_lt hS),
-      (div_le_one hS).mpr (by exact_mod_cast (by unfold grid4End scaleI; omega))⟩
+      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono 0 scaleI (Nat.le_succ it1.val)) (le_of_lt hS),
+      (div_le_one hS).mpr (by exact_mod_cast Nat.le_trans (grid4End_mono 0 scaleI (by omega : it1.val + 1 ≤ 4)) (by unfold grid4End; omega))⟩
   have hv1_mem : (polarBoxOfDyadic q2 r1dI r1Hi 0 scaleI).mem (v 1) := by
     have h1 := hv 1
     simp only [snocVec, Fin.val_one, lt_irrefl, ↓reduceDIte] at h1
@@ -1655,7 +1684,7 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     have ht1 : t ≤ (scaleI : ℝ) / (scaleI : ℝ) := by
       have hS_ne : (scaleI : ℝ) ≠ 0 := by unfold scaleI; norm_num
       rwa [div_self hS_ne]
-    exact ⟨r, t, hrlo, by linarith, by simpa [polarBoxOfDyadic] using htlo, ht1, hv1_eq⟩
+    exact ⟨r, t, hrlo, by linarith, by simpa using htlo, ht1, hv1_eq⟩
   rcases polarBoxOfDyadic_grid4_cover hr1_le hv1_mem with ⟨ir2, it2, hb2⟩
   set tid : Fin 2048 :=
     ⟨((((q1.val * 4 + ir1.val) * 4 + it1.val) * 4 + q2.val) * 4 + ir2.val) * 4 + it2.val, by omega⟩
@@ -1669,14 +1698,16 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
       polarBoxOfDyadic q1 (grid4End r1bI scaleI ir1.val) (grid4End r1bI scaleI (ir1.val + 1))
         (grid4End 0 scaleI it1.val) (grid4End 0 scaleI (it1.val + 1)) := by
     unfold taskBox1
+    dsimp only
     have hqf : (⟨(tid.val / 1024) % 2, by omega⟩ : Fin 4) = q1 := Fin.ext htid_q1
     rw [hqf, htid_ir1, htid_it1]
   have hbox2_eq : taskBox2 tid =
       polarBoxOfDyadic q2 (grid4End r1dI r1Hi ir2.val) (grid4End r1dI r1Hi (ir2.val + 1))
         (grid4End 0 scaleI it2.val) (grid4End 0 scaleI (it2.val + 1)) := by
     unfold taskBox2
+    dsimp only [r1Hi]
     have hqf : (⟨(tid.val / 16) % 4, by omega⟩ : Fin 4) = q2 := Fin.ext htid_q2
-    simp only [htid_ir1, htid_ir2, htid_it2, hqf]; rfl
+    rw [hqf, htid_ir1, htid_ir2, htid_it2]
   have hb2_valid : (taskBox2 tid).Valid := by
     rw [hbox2_eq]
     have hS : (0 : ℝ) < (scaleI : ℝ) := by unfold scaleI; norm_num
@@ -1684,7 +1715,7 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
       div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono r1dI r1Hi (Nat.le_succ ir2.val)) (le_of_lt hS),
       div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
       div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono 0 scaleI (Nat.le_succ it2.val)) (le_of_lt hS),
-      (div_le_one hS).mpr (by exact_mod_cast (by unfold grid4End scaleI; omega))⟩
+      (div_le_one hS).mpr (by exact_mod_cast Nat.le_trans (grid4End_mono 0 scaleI (by omega : it2.val + 1 ≤ 4)) (by unfold grid4End; omega))⟩
   apply hTasks tid htid_q1 v z
   · intro i; fin_cases i
     · simpa [taskBoxes, hbox1_eq] using hb1
