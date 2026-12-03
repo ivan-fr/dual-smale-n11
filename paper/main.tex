@@ -24,21 +24,22 @@
 \DeclareMathOperator{\re}{Re}
 \DeclareMathOperator{\im}{Im}
 
-\title[Formal Proof of the Degree-11 Dual Smale Mean Value Conjecture]{%
-  A Pure-Kernel Lean~4 Architecture and Zero-Trust Certified Proof\\
-  of the Degree-Eleven Dual Smale Mean Value Conjecture}
+\title[Degree-11 Dual Smale: Lean~4 Reduction \& Verified Certificate Proof]{%
+  A Lean~4.36.0 Formalized Reduction and Independently Verified\\
+  Exact/Interval Certificate Proof of the Degree-Eleven\\
+  Dual Smale Mean Value Conjecture}
 
 \author{Ivan Besevic}
 \address{ESIEE-IT, France}
 \email{ivan.besevic@edu.esiee-it.fr}
-\thanks{ORCID: \texttt{0009-0004-4124-1465}. All $46$ analytic, algebraic, geometric, and proof-tree soundness theorems in this paper are machine-checked inside the kernel of Lean~4.36.0 (Mathlib4) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Public repository (Lean~4 formalization, minimal read-only certificate verifier, and CI audit logs): \url{https://github.com/ivan-fr/dual-smale-n11}.}
+\thanks{ORCID: \texttt{0009-0004-4124-1465}. All $52$ analytic, algebraic, geometric, Stage-1 leaf, and proof-tree reduction theorems in \texttt{lean/DualSmale11/} are machine-checked inside the pure kernel of Lean~4.36.0 (Mathlib4) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. The remaining $2{,}048$ two-variable task proof trees are independently verified by our standalone read-only exact \texttt{BigInt} + IEEE-754 outward-rounded interval verifier (\texttt{verifier/}). Public repository: \url{https://github.com/ivan-fr/dual-smale-n11}. Zenodo certificate archive (reserved DOI): \texttt{10.5281/zenodo.24799213}.}
 
-\date{December 2, 2026}
+\date{December 3, 2026}
 
-\subjclass[2020]{Primary 30C10, 30C15; Secondary 14P10, 68V20}
+\subjclass[2020]{Primary 30C10, 30C15; Secondary 14P10, 65G30, 68V20}
 \keywords{Dual Smale mean value conjecture, critical points of polynomials,
 Grace--Walsh--Szeg\H{o} theorem, Laguerre polar derivative, Schur--Cohn--Fujiwara
-sum-of-squares certificates, Lean~4 formalization, certified verification}
+sum-of-squares certificates, Lean~4 formalization, outward-rounded interval verification}
 
 \begin{document}
 
@@ -51,51 +52,58 @@ of degree $n \ge 2$ ($a_n \neq 0$), the Dual Smale Mean Value Conjecture
 \]
 with equality if and only if $P(z) = P_{n,c}(z) := \frac{1 - (1 - cz)^n}{nc}$
 for some $c \in \C \setminus \{0\}$.
-While the conjecture is known to hold for $n \le 8$ by pure global
-sum-of-squares (SOS) methods via the Kayumov--Khammatova weighted $L^2$
-functional $F_n \ge 0$, our companion classification proved that $F_n \ge 0$
-fails unconditionally for all $n \ge 9$, making higher degrees genuinely beyond
-single-form global $L^2$ positivity.
+The conjecture was previously proved for $n \le 10$
+(Hinkkanen--Kayumov--Khammatova for $n \le 7$; Besevic for $n = 8, 9, 10$),
+while global positivity of the Kayumov--Khammatova weighted $L^2$ functional
+satisfies the sharp classification $F_n \ge 0 \iff n \le 8$ (with explicit
+counterexample at $n = 9$ and negative tail for all $n \ge 9$), placing degrees
+$n \ge 9$ beyond single-form global $L^2$ sum-of-squares positivity.
 
 In this paper we establish the \emph{Degree~$11$ Dual Smale Mean Value
-Conjecture} with strict uniqueness of the extremal family $P_{11,c}$, built on
-a $46$-theorem \emph{pure-kernel Lean~4.36.0 foundation} paired with a
-deterministic, independently verifiable zero-trust certificate archive
-(\texttt{DSM11V1}).
-Our proof combines four new analytic and algebraic ingredients, all formally
-verified inside Lean~4's kernel with strictly
-\texttt{[propext, Classical.choice, Quot.sound]}:
+Conjecture} with strict uniqueness of the extremal family $P_{11,c}$ via a
+\emph{Lean~4.36.0 formalized reduction} paired with an \emph{independently
+verified exact/interval certificate proof} (\texttt{DSM11V1}).
+We separate explicitly what is verified inside Lean~4.36.0's pure kernel
+($10$ modules, $52$ audited theorems, strictly
+\texttt{[propext, Classical.choice, Quot.sound]}) from the finite two-variable
+branch-and-bound certificate archive checked by our standalone read-only
+verifier:
 \begin{enumerate}
-  \item \textbf{All-degree exact order-$n$ factorization and zero-box Stage~0}:
-    an exact integral identity $n\,Q_j(1+d) = (1+d_j)\,C_n(d) + \Delta_{n,j}(d)$
-    proving the sharp centered local ball $\rho = \frac{1}{4}$ for all $n \ge 5$,
-    the degree-$11$ centered ball $\rho = \frac{9}{25} = 0.36$, and the
-    \emph{zero-box Stage-0 unit-disk ball} $\delta = \frac{1}{5} = 0.20$
-    (doubling the classical $\frac{1}{10}$ radius and reducing the corner volume
-    by $2^8 = 256\times$).
+  \item \textbf{All-degree exact order-$n$ factorization and zero-box Stage~0
+    (Lean~4 kernel)}: an exact integral identity
+    $n\,Q_j(1+d) = (1+d_j)\,C_n(d) + \Delta_{n,j}(d)$ proving the sharp centered
+    local ball $\rho = \frac{1}{4}$ for all $n \ge 5$, the degree-$11$ centered
+    ball $\rho = \frac{9}{25} = 0.36$, and the \emph{zero-box Stage-0 unit-disk
+    ball} $\delta = \frac{1}{5} = 0.20$ (doubling the classical $\frac{1}{10}$
+    radius and reducing the corner volume by $2^8 = 256\times$).
   \item \textbf{Exterior Laguerre Polar + Gauss--Lucas Schur--Cohn--Fujiwara
-    SOS hierarchy}: an algebraic one-step Cohn--Fujiwara factorization lifting
-    arbitrary iterated derivatives and arbitrary exterior Laguerre polar
-    derivatives ($|\zeta| \ge 1$) to manifestly positive-semidefinite Hermitian
+    SOS hierarchy (Lean~4 kernel)}: an algebraic one-step Cohn--Fujiwara
+    factorization lifting arbitrary iterated derivatives and arbitrary exterior
+    Laguerre polar derivatives ($|\zeta| \ge 1$) to manifestly PSD Hermitian
     forms on the Schur polydisk, coupled with a sharp per-slot, per-variable
     weighted Young--Cauchy--Schwarz box perturbation bound.
-  \item \textbf{Zero-trigonometry stereographic polar boxes and adaptive
-    $k$-variable GWS certificates}: exact rational-trigonometry polar boxes
-    $(q, r_{\mathrm{lo}}, r_{\mathrm{hi}}, t_{\mathrm{lo}}, t_{\mathrm{hi}})$
-    with arbitrary-degree recursive \texttt{BigInt} Schur--Cohn zero-freeness
-    and combined-derivative arc bounds.
-  \item \textbf{Complete compositional proof-tree semantics with Stage-0 corner
-    witness extraction}: exact descending-modulus Ordering~B reduction
-    ($|w_1| \ge |w_2| \ge \dots \ge |w_9|$) plus an exact witness-extraction
-    rule resolving the extremal $(1,1)$ corner into zero-step Stage-0 pruning.
+  \item \textbf{Zero-trigonometry stereographic polar boxes, compositional
+    proof-tree semantics, and Stage-1b/1d leaf closure (Lean~4 kernel)}: exact
+    rational-trigonometry polar boxes with all $10$ compositional
+    \texttt{BoxNodeClosed} rules (including Stage-0 corner witness extraction),
+    together with direct pure-kernel Lean~4 proofs of all $7$ Stage-1 leaves
+    (\texttt{stage1b.bin}, \texttt{stage1d\_q0.bin}, \texttt{stage1d\_q1.bin}),
+    reducing Theorem~\ref{thm:main} via \texttt{dual\_smale\_11\_of\_2048\_tasks}
+    solely to the $2{,}048$ two-variable task roots.
+  \item \textbf{Exact \texttt{BigInt} + IEEE-754 outward-rounded interval
+    verification of the $2{,}048$ task trees}: a minimal standalone read-only
+    Rust verifier (\texttt{verifier/}, zero search or optimization dependencies,
+    zero ad-hoc floating-point epsilons) using outward-rounded interval
+    arithmetic (\texttt{interval.rs}), certified Taylor trigonometry,
+    Rouch\'e-certified exact \texttt{BigInt} Schur--Cohn, and
+    Sylvester--Rump outward-rounded interval Hermitian Cholesky.
 \end{enumerate}
-The resulting complete certificate covers the entire $18$-real-dimensional
-parameter space in $273{,}341{,}238$ leaves
-($229{,}423{,}415$ GWS leaves and $43{,}917{,}823$
-SOS leaves; $0$ unclosed nodes; $10.05\,\mathrm{GiB}$ across $2{,}051$ files),
-independently re-verified end-to-end by our
-minimal standalone read-only Rust verifier with SHA-256 Merkle root
-{\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
+The complete certificate archive covers $100\%$ of the $18$-real-dimensional
+parameter space in $273{,}341{,}238$ leaves ($229{,}423{,}415$ GWS and
+$43{,}917{,}823$ SOS; $0$ unclosed nodes; $2{,}051$ files; $10.05\,\mathrm{GiB}$
+uncompressed, $2.02\,\mathrm{GiB}$ compressed on Zenodo, reserved DOI
+\texttt{10.5281/zenodo.24799213}), verified end-to-end against SHA-256 Merkle
+root {\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
 \end{abstract}
 
 \maketitle
@@ -115,7 +123,7 @@ possesses a critical point $\zeta$ ($P'(\zeta) = 0$) satisfying
 $|P(\zeta)/\zeta| \le (n-1)/n$ (with equality for $z + c z^n$).
 Dual to Smale's upper-bound conjecture, Dubinin and
 Sugawa~\cite{DubininSugawa2009} (see also Ng~\cite{Ng2007},
-Tischler~\cite{Tischler1989}, and Kayumov--Khammatova~\cite{KK2026})
+Tischler~\cite{Tischler1989}, and Hinkkanen--Kayumov--Khammatova~\cite{HKK2019})
 formulated the \emph{Dual Smale Mean Value Conjecture}:
 
 \begin{conjecture}[Dual Smale Mean Value Conjecture]
@@ -148,15 +156,27 @@ $w \in (\overline{\D} \setminus \{0\})^{n-1}$ with $w_0 = 1$, where the unique
 extremal configuration is $w = (1, 1, \dots, 1)$ (corresponding to
 $P_{n,1}(z) = \frac{1-(1-z)^n}{n}$).
 
-For $n \le 8$, the Dual Smale conjecture admits global algebraic proofs via
-the Kayumov--Khammatova weighted $L^2$ functional $F_n \ge 0$
-(proved for $n \le 5$ in~\cite{KK2026} and resolved completely for $n = 6, 7, 8$
-via exact rational SOS certificates, together with the sharp classification
-$F_n \ge 0 \iff n \le 8$~\cite{Besevic2026Deg8}).
-At $n \ge 9$, the global weighted $L^2$ inequality $F_n \ge 0$ fails
-unconditionally, and any proof must genuinely separate the local extremal
-neighborhood of $(1,\dots,1)$ from the compact outer parameter space in
-$\overline{\D}^{n-1}$.
+\subsection*{Prior Progress and Context}
+The Dual Smale Mean Value Conjecture was previously proved for all degrees
+$n \le 10$: Hinkkanen, Kayumov, and Khammatova established \eqref{eq:dual-smale}
+for $n \le 7$~\cite{HKK2019,HKK2025}, while Besevic proved $n = 8$ by pure
+algebraic sum-of-squares certificates~\cite{Besevic2026Deg8}, $n = 9$ via a
+Lean~4 and outward-rounded interval proof~\cite{Besevic2026N9}, and $n = 10$
+entirely inside Lean~4's pure kernel~\cite{Besevic2026N10}.
+For general $n$, Goel~\cite{Goel2026} recently established the universal
+all-$n$ lower bound $2/(5n)$ and proved that the asymptotic dual Smale
+constant equals~$1$, while Besevic~\cite{Besevic2026Asymp} obtained an
+effective asymptotic threshold $N_0 = 7.85 \times 10^{10}$ supported by $275$
+pure-kernel Lean~4 theorems.
+On the global algebraic side, Kayumov and Khammatova~\cite{KK2026} introduced
+the Tischler--Tyson-type weighted $L^2$ functional $F_n$, proving $F_n \ge 0$
+for $n \le 5$ and exhibiting a counterexample at $n = 9$; our companion
+classification~\cite{Besevic2026Deg8} proved the exact characterization
+$F_n \ge 0 \iff n \le 8$ (with exact rational SOS proofs for $n = 6, 7, 8$ and
+an explicit negative tail for all $n \ge 9$). Thus every degree $n \ge 9$ lies
+genuinely beyond single-form global $L^2$ positivity and requires separating
+the local extremal neighborhood of $(1,\dots,1)$ from the compact outer
+parameter space in $\overline{\D}^{n-1}$.
 
 \begin{theorem}[Main Theorem --- Degree $11$ Dual Smale Conjecture]\label{thm:main}
 Let $P \in \C[z]$ be any complex polynomial of degree $\deg P = 11$ with
@@ -171,28 +191,33 @@ $P(0) = 0$ and $P'(0) = 1$. Then either:
 \end{enumerate}
 \end{theorem}
 
-The architecture of our proof cleanly separates \emph{symbolic/analytic
-soundness} (100\% machine-checked in Lean~4.36.0's kernel) from
-\emph{finite certificate verification} (100\% independently re-checked by a
-minimal read-only verifier):
+\subsection*{Explicit Trust Boundary}
+To maintain complete scientific transparency, our proof architecture draws an
+explicit boundary between what is verified inside Lean~4.36.0's pure kernel
+and what is verified by our standalone read-only exact/interval verifier:
 \begin{itemize}
-  \item \textbf{Lean~4.36.0 Pure-Kernel Foundation} ($9$ modules, $46$ audited
-    theorems, strictly \texttt{[propext, Classical.choice, Quot.sound]}):
-    proves the literal-polynomial reduction, exact all-$n$ order-$n$
-    factorization, zero-box Stage-0 local ball at $\delta = 1/5$,
-    Grace--Walsh--Szeg\H{o} coincidence, recursive Schur--Cohn zero-freeness,
-    Gauss--Lucas and exterior Laguerre polar Schur--Cohn--Fujiwara SOS
-    positivity, weighted-$\beta$ box perturbation bounds, stereographic
-    \texttt{PolarBox} geometry, and the compositional end-to-end assembly
-    theorem \texttt{dual\_smale\_11\_of\_orderingB\_polarCover}.
-  \item \textbf{Zero-Trust Certificate Archive (\texttt{DSM11V1}) \&
-    Read-Only Verifier}: a deterministic binary encoding of the complete
-    Ordering~B proof tree (Stage~1b, Stage~1d, and all $2{,}048$ two-variable
-    tasks, including the two extremal $(1,1)$ corner cells closed via Stage-0
-    witness extraction), containing $273{,}341{,}238$ leaves
-    with $0$ unclosed nodes and independently verified end-to-end by our
-    standalone read-only verifier (\texttt{verifier/}, zero optimization
-    dependencies) against SHA-256 Merkle root
+  \item \textbf{Verified inside Lean~4.36.0's pure kernel} ($10$ modules,
+    $52$ audited theorems, zero \texttt{sorry}, zero \texttt{admit}, zero
+    \texttt{native\_decide}, strictly
+    \texttt{[propext, Classical.choice, Quot.sound]}):
+    the literal-polynomial FTA bridge, all-$n$ order-$n$ exact factorization,
+    zero-box Stage-0 local ball ($\delta = 1/5$), Grace--Walsh--Szeg\H{o}
+    coincidence, recursive Schur--Cohn zero-freeness, Gauss--Lucas and exterior
+    Laguerre polar Schur--Cohn--Fujiwara SOS positivity, weighted-$\beta$ box
+    perturbation bounds, zero-trigonometry stereographic \texttt{PolarBox}
+    geometry, all $10$ compositional \texttt{BoxNodeClosed} rules (including
+    Stage-0 corner witness extraction), \emph{and direct pure-kernel proofs of
+    all $7$ Stage-1 leaves} (\texttt{stage1b.bin}, \texttt{stage1d\_q0.bin},
+    \texttt{stage1d\_q1.bin}), yielding the top-level reduction theorem
+    \texttt{dual\_smale\_11\_of\_2048\_tasks} whose only remaining hypotheses
+    are the $2{,}048$ two-variable task roots.
+  \item \textbf{Independently verified by our standalone read-only exact
+    \texttt{BigInt} + IEEE-754 outward-rounded interval verifier
+    (\texttt{verifier/})}: all $2{,}048$ two-variable Ordering~B task trees
+    (\texttt{tasks/tid\_0000.bin}--\texttt{tasks/tid\_2047.bin}, plus redundant
+    re-checks of the $3$ Stage-1 files), totaling $273{,}341{,}238$ leaves
+    with $0$ unclosed nodes and zero ad-hoc floating-point epsilons,
+    cryptographically committed to SHA-256 Merkle root
     {\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
 \end{itemize}
 
@@ -279,7 +304,7 @@ where $B_{i,r}(u; R) := (-1)^r R^r \sum_{s=0}^{k} (-1)^s
 \frac{11\,e_s(u_{\setminus i})}{(r+s+1)(r+s+2)}\,u_i^{-(r+s)}$.
 We certify $\max_{0 \le i \le k} |11 Q_i(u \mathbin{\Vert} z)| > 1$ uniformly
 over a product of polar boxes $v_p \in B_p$ and all $|z_t| \le R$ using two
-complementary zero-trust leaf certificates.
+complementary leaf certificate families.
 
 \subsection{Leaf Type~A: Complex-Combination $k$-Variable GWS + Exact Schur--Cohn}
 Given complex slot weights $\alpha_0, \dots, \alpha_k \in \C$ with
@@ -305,13 +330,18 @@ $|11\,Q_j(u \mathbin{\Vert} z)| > 1$.
 
 To verify $|f_{u_c}(\zeta)| - |f_u(\zeta) - f_{u_c}(\zeta)| > 1$ over the
 entire unit circle $|\zeta| = 1$ using a finite grid
-$N \in \{32, 64, 128, 512, 2048\}$ with half-step $h = \pi/N$, the verifier
-combines the first-order derivative polynomials across slots
+$N \in \{32, 64, 128, 512, 2048\}$ with half-step $h = \pi/N$, the standalone
+verifier (\texttt{verifier/src/gws\_check.rs}) encloses all combinatorial
+coefficients, box centers, and Taylor $\cos/\sin$ unit-circle nodes in
+IEEE-754 outward-rounded intervals (\texttt{Iv}/\texttt{CIv}), certifies
+zero-freeness of every polynomial inside the center-coefficient interval via
+Rouch\'e-certified exact arbitrary-precision \texttt{BigInt} Schur--Cohn
+(\texttt{schur\_cohn\_rouche\_iv}), combines the first-order derivative
+polynomials across slots
 $D_p^{\mathrm{comb}}(\zeta) := \sum_i \alpha_i \partial_{v_p} f_{u_c,i}(\zeta)$
-\emph{before} computing the arc Lipschitz constant, applies an exact
-second-order angular Taylor lower bound on each arc of length $2h$, and checks
-zero-freeness of $f_{u_c}$ in exact arbitrary-precision \texttt{BigInt}
-arithmetic (\texttt{schur\_cohn\_exact}).
+before evaluating certified complex-ball Horner bounds (\texttt{CertPoly}),
+and checks the strict outward-rounded second-order angular Taylor lower bound
+$\mathrm{lb}.\mathrm{lo} > 1$ with zero ad-hoc floating-point epsilons.
 
 \subsection{Leaf Type~B: Exterior Laguerre Polar + Gauss--Lucas Schur--Cohn--Fujiwara SOS}
 Let $p(X) = \prod_{t=0}^{m-1}(X - \zeta_t) = \sum_{r=0}^m a_r X^{m-r}$ have
@@ -378,14 +408,15 @@ for all $v_p \in B_p$ (e.g.\ via Lemma~\ref{lem:weighted-beta}).
 If $M_{\mathrm{box}}(a) - c\,|a_0|^2$ minus a nonnegative combination of
 Gauss--Lucas forms $\mathcal{S}_{m-d}(D^d a, v_{d,s})$ and exterior Laguerre
 polar forms $\mathcal{S}_{m-d}(D_{\zeta_p}^d a, v_{p,d,s})$ ($|\zeta_p| \ge 1$)
-equals a sum of squares $\sum_q |F_q(a)|^2$ (certified by strict Hermitian
-Cholesky factorization with outward floating-point cushion), then
+equals a sum of squares $\sum_q |F_q(a)|^2$ (certified by Sylvester--Rump
+outward-rounded interval Hermitian Cholesky~\cite{Rump2006} with strict pivot
+lower bounds $d_i.\mathrm{lo} > 0$), then
 $\max_j |11\,Q_j(u \mathbin{\Vert} z)| > 1$ for all $v_p \in B_p$ and all
 $z \in \overline{D}(0, R)^m$.
 \end{theorem}
 
 % ============================================================================
-\section{Zero-Trigonometry Polar Boxes and Compositional Proof-Tree Semantics}
+\section{Zero-Trigonometry Polar Boxes, Proof-Tree Semantics, and Stage-1 Closure}
 \label{sec:prooftree}
 % ============================================================================
 
@@ -421,7 +452,7 @@ satisfying
   \exists\,j_0 \in \{1,\dots,9\},\; |w_{j_0} - 1| > \tfrac{1}{5}.
 \]
 In \texttt{DualSmale11/ProofTree.lean}, we define the semantic node predicate
-\texttt{BoxNodeClosed} carrying `(boxes, R, ordFrom, requireOut, requireW1Out)`
+\texttt{BoxNodeClosed} carrying \texttt{(boxes, R, ordFrom, requireOut, requireW1Out)}
 and prove all $10$ compositional closure rules:
 \begin{enumerate}
   \item \texttt{of\_splitR} / \texttt{of\_splitT}: exact radial/angular bisection.
@@ -439,7 +470,7 @@ and prove all $10$ compositional closure rules:
     $\mathrm{fullQuad}(q, 0, R)$ upgrades the node to
     $(\mathrm{ordFrom} + 1, \mathrm{requireOut} = \mathrm{false},
     \mathrm{requireW1Out} = \mathrm{true})$, cleanly resolving the extremal
-    $(1,1)$ corner!
+    $(1,1)$ corner.
   \item \texttt{of\_rcut\_drop}: for any radial threshold $r_{\mathrm{cut}} \in [0, R]$,
     either all tail roots satisfy $|z_t| \le r_{\mathrm{cut}}$ (closed at level
     $k$) or the largest-modulus tail root $z_{t_{\max}}$ lies in one of the $4$
@@ -450,14 +481,44 @@ and prove all $10$ compositional closure rules:
     closures via Theorems~\ref{thm:gws-leaf} and~\ref{thm:polar-sos}.
 \end{enumerate}
 
-\begin{theorem}[End-to-End Ordering~B Assembly; {\small\texttt{dual\_smale\_11\_of\_orderingB\_polarCover}}]
+\subsection{Pure-Kernel Lean~4 Verification of Stage~1b and Stage~1d}
+In \texttt{DualSmale11/Stage1Verified.lean}, we go beyond abstract tree
+soundness by directly inhabiting the \texttt{BoxNodeClosed} semantics inside
+Lean~4.36.0's pure kernel for all three Stage-1 certificate files
+(\texttt{stage1b.bin}, \texttt{stage1d\_q0.bin}, \texttt{stage1d\_q1.bin} ---
+all $7$ leaves and $4$ angular splits). Using a pure-integer ($\Z \times \Z$)
+factored-homotopy and Fej\'er--Riesz autocorrelation certificate checker
+evaluated by kernel \texttt{decide} (zero \texttt{native\_decide}, zero
+floating point), we prove unconditionally inside Lean~4:
+\begin{itemize}
+  \item \texttt{stage1b\_closed}: discharges the $0$-variable ball
+    $|z_t| \le R_{1\mathrm{b}} = 734{,}003/2^{20}$ completely inside Lean~4's
+    kernel (proving it on the slightly larger clean rational radius $7/10 \ge R_{1\mathrm{b}}$).
+  \item \texttt{stage1d\_q0\_closed} and \texttt{stage1d\_q1\_closed}: replay
+    the exact $4$ angular splits (\texttt{of\_splitT} at $t \in \{1/2, 1/4, 3/4, 5/8\}$)
+    and all $6$ affine-linear $1$-variable GWS leaves at tail radius
+    $R_{1\mathrm{d}} = 681{,}574/2^{20}$ (via clean monotonicity from $13/20$
+    and radial enclosure $r_{\mathrm{lo}} = 699/1000 \le R_{1\mathrm{b}}$).
+  \item \texttt{stage1d\_q0\_of\_tasks} and \texttt{stage1d\_q1\_of\_tasks}:
+    apply \texttt{of\_rcut\_drop} at $R_{1\mathrm{d}}$, discharge the cut
+    branch with \texttt{stage1d\_q0\_closed}/\texttt{stage1d\_q1\_closed},
+    and partition the complement across the exact bit-for-bit dyadic $4 \times 4$
+    integer grid \texttt{taskBox1}/\texttt{taskBox2} matching
+    \texttt{verifier/src/main.rs}.
+\end{itemize}
+
+\begin{theorem}[End-to-End Lean~4 Reduction to the $2{,}048$ Task Roots; {\small\texttt{dual\_smale\_11\_of\_2048\_tasks}}]
 \label{thm:assembly}
-If Stage~1b closes the $0$-variable disk $|z_t| \le R_{1\mathrm{b}}$ and the
-two upper-half annulus quadrants $\mathrm{fullQuad}(0, R_{1\mathrm{b}}, 1)$
-and $\mathrm{fullQuad}(1, R_{1\mathrm{b}}, 1)$ are closed under
-\texttt{BoxNodeClosed} (with $\mathrm{ordFrom} = 0$, $\mathrm{requireOut} =
-\mathrm{true}$), then Theorem~\ref{thm:main} holds unconditionally for every
-literal degree-$11$ complex polynomial $P \in \C[z]$ ($P(0) = 0, P'(0) = 1$).
+With Stage~0 ($\delta = 1/5$), Stage~1b (\texttt{stage1b\_closed}), and both
+Stage-1d quadrants (\texttt{stage1d\_q0\_closed}, \texttt{stage1d\_q1\_closed})
+discharged unconditionally inside Lean~4.36.0's pure kernel, if every
+two-variable task root $\mathrm{tid} \in \{0, \dots, 2047\}$ satisfies
+\[
+  \texttt{BoxNodeClosed}\;\bigl(\texttt{taskBoxes}\;\mathrm{tid},\;
+  (\texttt{taskBox2}\;\mathrm{tid}).r_{\mathrm{hi}},\;0,\;\mathrm{true},\;\mathrm{false}\bigr),
+\]
+then Theorem~\ref{thm:main} holds unconditionally for every literal
+degree-$11$ complex polynomial $P \in \C[z]$ ($P(0) = 0, P'(0) = 1$).
 \end{theorem}
 
 % ============================================================================
@@ -465,8 +526,9 @@ literal degree-$11$ complex polynomial $P \in \C[z]$ ($P(0) = 0, P'(0) = 1$).
 \label{sec:lean}
 % ============================================================================
 
-The entire analytic, algebraic, geometric, and proof-tree foundation is
-formalized across $9$ Lean~4.36.0 modules in \texttt{lean/DualSmale11/}:
+The entire analytic, algebraic, geometric, Stage-1 leaf, and proof-tree
+reduction foundation is formalized across $10$ Lean~4.36.0 modules in
+\texttt{lean/DualSmale11/}:
 
 \begin{table}[h]
 \centering
@@ -484,9 +546,10 @@ Module & Headline Theorem & Role in Proof \\
 \texttt{SchurFujiwaraSOS.lean} & \texttt{kvar\_polar\_schur\_sos\_box\_...} & Gauss--Lucas + Polar SOS + Lemma~\ref{lem:weighted-beta} \\
 \texttt{PolarBox.lean} & \texttt{mem\_norm\_sub\_center\_le} & Zero-trig stereographic boxes + grids \\
 \texttt{ProofTree.lean} & \texttt{dual\_smale\_11\_of\_orderingB\_...} & Compositional tree + corner extraction \\
+\texttt{Stage1Verified.lean} & \texttt{dual\_smale\_11\_of\_2048\_tasks} & Pure-kernel Stage~1b/1d + 2,048-task bridge \\
 \bottomrule
 \end{tabularx}
-\caption{Overview of the $9$ pure-kernel Lean~4.36.0 modules ($46$ audited
+\caption{Overview of the $10$ pure-kernel Lean~4.36.0 modules ($52$ audited
 theorems in \texttt{lean/check\_axioms.lean}).}
 \label{tab:lean-modules}
 \end{table}
@@ -494,11 +557,11 @@ theorems in \texttt{lean/check\_axioms.lean}).}
 Automated GitHub Actions CI compiles the full library under Lean~4.36.0,
 verifies zero occurrences of \texttt{sorry}, \texttt{admit},
 \texttt{native\_decide}, or custom \texttt{axiom}, and executes
-\texttt{lean/check\_axioms.lean}, confirming that all $46$ headline theorems
+\texttt{lean/check\_axioms.lean}, confirming that all $52$ headline theorems
 depend strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
 
 % ============================================================================
-\section{Zero-Trust Certificate Archive (\texttt{DSM11V1}) and Independent Verification}
+\section{Certificate Archive (\texttt{DSM11V1}) and Exact/Interval Verification}
 \label{sec:certs}
 % ============================================================================
 
@@ -508,14 +571,18 @@ $R_{1\mathrm{d}} = 681{,}574 / 2^{20} \approx 0.65$, and a $4 \times 4$
 polar grid per quadrant ($32$ cells for $w_1 \in \overline{\D}_+ \cap
 [R_{1\mathrm{b}}, 1]$ crossed with $64$ cells for $w_2 \in \overline{\D} \cap
 [R_{1\mathrm{d}}, b_1.r_{\mathrm{hi}}]$), the complete outer domain splits
-into $3$ fixed stage files plus $2{,}048$ independent two-variable tasks:
+into $3$ Stage-1 files (independently proved inside Lean~4's pure kernel in
+\texttt{Stage1Verified.lean} and also re-checked by \texttt{verifier/}) plus
+$2{,}048$ independent two-variable tasks:
 \begin{itemize}
   \item \texttt{stage1b.bin}: closes $|z_t| \le R_{1\mathrm{b}}$ in $1$ single
-    $0$-variable GWS leaf ($35$ bytes);
+    $0$-variable GWS leaf ($35$ bytes; also proved in Lean~4 by
+    \texttt{stage1b\_closed});
   \item \texttt{stage1d\_q0.bin}, \texttt{stage1d\_q1.bin}: close
     $w_1 \in [R_{1\mathrm{b}}, 1] \cap \overline{\D}_+$ at tail radius
-    $R_{1\mathrm{d}} = 0.65$ in $6$ leaves total ($200$ bytes);
-  \item \texttt{tasks/tid\_0000.bin} -- \texttt{tasks/tid\_2047.bin}: close all
+    $R_{1\mathrm{d}} = 0.65$ in $6$ leaves total ($200$ bytes; also proved in
+    Lean~4 by \texttt{stage1d\_q0\_closed} and \texttt{stage1d\_q1\_closed});
+  \item \texttt{tasks/tid\_0000.bin}--\texttt{tasks/tid\_2047.bin}: close all
     $2{,}048$ cells of $(w_1, w_2)$, including the two extremal $(1,1)$ corner
     cells \texttt{tid\_0780.bin} ($129{,}063$ leaves, $11$ Stage-0 extractions,
     $90$ Stage-0 prunes) and \texttt{tid\_0831.bin} ($25{,}490$ leaves, $9$
@@ -536,59 +603,134 @@ matching Section~\ref{sec:prooftree} 1-to-1.
 Proof Metric & Verified Value \\
 \midrule
 Parameter-space coverage & $100\%$ of Degree-$11$ Ordering~B domain ($2{,}051$ files) \\
+Stage~0 + Stage~1b + Stage~1d & Proved inside Lean~4.36.0 pure kernel ($52$ theorems) \\
 Unclosed nodes & \textbf{$0$} \\
 Total certified leaves & $273{,}341{,}238$ \\
 \quad GWS pointwise leaves (\texttt{OP\_LEAF\_GWS}) & $229{,}423{,}415$ ($83.93\%$) \\
 \quad Schur--Fujiwara / Polar SOS leaves (\texttt{OP\_LEAF\_SOS}) & $43{,}917{,}823$ ($16.07\%$) \\
-Total uncompressed certificate size & $10{,}793{,}020{,}493$ bytes ($10.05\,\mathrm{GiB}$) \\
-Independent read-only verification time & $3\mathrm{h}\,13\mathrm{m}$ (10-core Apple Silicon) \\
+Uncompressed archive size & $10{,}793{,}020{,}493$ bytes ($10.05\,\mathrm{GiB}$) \\
+Zenodo compressed archive (\texttt{.tar.zst}) & $2.02\,\mathrm{GiB}$ (reserved DOI \texttt{10.5281/zenodo.24799213}) \\
+Archive SHA-256 & {\footnotesize\texttt{1e916cc5e4b9800021c13057f14b663c}} \\
+ & {\footnotesize\texttt{eab7d28624c6fe1d9777254716da3a5d}} \\
 Manifest SHA-256 Merkle root & {\footnotesize\texttt{094907963fb8d61facac8a399a644726}} \\
  & {\footnotesize\texttt{1ad753a62f9e61740350cd19fb642750}} \\
 \bottomrule
 \end{tabular}
 \caption{Summary of the complete Degree-$11$ Dual Smale certificate archive
-verified by \texttt{verifier/}.}
+and Lean~4 / read-only interval verification.}
 \label{tab:cert-summary}
 \end{table}
 
-To ensure strict separation of concerns and full third-party auditability,
+\subsection{Exact \texttt{BigInt} + IEEE-754 Outward-Rounded Interval Verifier}
+To eliminate floating-point trust assumptions from the finite certificate check,
 the public repository includes the minimal standalone read-only verifier
-\texttt{verifier/} (five small Rust source files depending solely on
+\texttt{verifier/} (six small Rust source files: \texttt{interval.rs},
+\texttt{geometry.rs}, \texttt{gws\_check.rs}, \texttt{sos\_check.rs},
+\texttt{tree\_check.rs}, and \texttt{main.rs}, depending solely on
 \texttt{num-bigint}, \texttt{sha2}, \texttt{rayon}, and \texttt{serde\_json},
-with zero optimization or search dependencies). Running
-\texttt{dual-smale-n11-verifier dir <certs\_dir>} independently checks every
-header against the exact Ordering~B grid cover of
-Theorem~\ref{thm:assembly}, reconstructs every SOS Hermitian matrix from its
-raw PSD eigenmode blocks, checks every GWS leaf with exact \texttt{BigInt}
-Schur--Cohn and combined-derivative arc bounds, checks every SOS leaf with
-strict Hermitian Cholesky factorization, and confirms exact equality with the
-published SHA-256 Merkle root.
+with zero search or optimization dependencies):
+\begin{itemize}
+  \item \textbf{Sound IEEE-754 outward-rounded intervals (\texttt{interval.rs})}:
+    every finite binary64 arithmetic operation ($+,-,\times,/,\sqrt{\cdot}$)
+    is outwardly bracketed by \texttt{next\_down}/\texttt{next\_up} (sound
+    against IEEE-754's $0.5\,\mathrm{ULP}$ guarantee, with overflow/NaN
+    propagating to $[-\infty, +\infty]$), and unit-circle points
+    $\exp(2\pi i k/N)$ are evaluated via certified Taylor series with explicit
+    Lagrange remainder bounds (zero reliance on uncertified \texttt{libm}
+    trigonometry).
+  \item \textbf{Rouch\'e-certified exact \texttt{BigInt} Schur--Cohn
+    (\texttt{gws\_check.rs}, \texttt{geometry.rs})}: every GWS leaf verifies
+    zero-freeness of the entire center-coefficient interval using an exact
+    arbitrary-precision \texttt{BigInt} Schur--Cohn test coupled with a
+    Rouch\'e radius margin, followed by certified complex-ball Horner
+    evaluation (\texttt{CertPoly}) and outward-rounded second-order angular
+    Taylor bounds checking $\mathrm{lb}.\mathrm{lo} > 1.0$.
+  \item \textbf{Sylvester--Rump outward-rounded interval Cholesky
+    (\texttt{sos\_check.rs})}: every SOS leaf verifies exterior Laguerre poles
+    via $|\zeta|^2.\mathrm{lo} \ge 1.0$, reconstructs the Hermitian Gram
+    matrix and weighted-$\beta$ box perturbation form in \texttt{Iv}/\texttt{CIv}
+    (with certified $\sum \lambda_i$ accounting), and certifies strict positive
+    definiteness by outward-rounded interval Hermitian Cholesky
+    ($d_i.\mathrm{lo} > 0.0$ for every pivot)~\cite{Rump2006} --- with zero
+    ad-hoc floating-point epsilons anywhere in the verifier.
+\end{itemize}
+Running \texttt{dual-smale-n11-verifier dir <certs\_dir>} on the unpacked
+Zenodo archive (\texttt{dual-smale-n11-certs.tar.zst}, reserved DOI
+\texttt{10.5281/zenodo.24799213}) independently checks all $2{,}051$ files
+against the exact Ordering~B grid cover of Theorem~\ref{thm:assembly}, verifies
+every per-file SHA-256 digest against \texttt{certs/manifest.json}, and
+confirms exact equality with the published SHA-256 Merkle root.
 
 % ============================================================================
-\begin{thebibliography}{9}
+\begin{thebibliography}{12}
 
 \bibitem{Besevic2026Deg8}
 I.~Besevic,
-\emph{Complete Classification of the Kayumov--Khammatova Tischler--Tyson
-Inequality ($F_n \ge 0 \iff n \le 8$) and a Pure Algebraic Sum-of-Squares
-Proof of the Degree-Eight Dual Smale Mean Value Conjecture},
-Preprint, 2026.
+\emph{Complete classification of the Kayumov--Khammatova Tischler--Tyson
+inequality ($F_n \ge 0 \iff n \le 8$) and a pure algebraic sum-of-squares
+proof of the degree-eight Dual Smale mean value conjecture},
+Preprint and Lean~4 formalization (2026),
+\url{https://github.com/ivan-fr/dual-smale-degree8-sos}.
+
+\bibitem{Besevic2026N9}
+I.~Besevic,
+\emph{Unconditional proof of the Dual Smale mean value conjecture for degree
+$n = 9$ via Lean~4 and outward-rounded interval certification},
+Preprint and formalization (2026),
+\url{https://github.com/ivan-fr/dual-smale-n9}.
+
+\bibitem{Besevic2026N10}
+I.~Besevic,
+\emph{A pure-kernel Lean~4 proof of the Dual Smale mean value conjecture for
+degree $n = 10$},
+Preprint and Lean~4 formalization (2026),
+\url{https://github.com/ivan-fr/dual-smale-n10-v2}.
+
+\bibitem{Besevic2026Asymp}
+I.~Besevic,
+\emph{The asymptotic Dual Smale mean value conjecture for
+non-origin-collapsing polynomials via potential theory, 2D
+Alt--Caffarelli--Friedman monotonicity, and quantitative stability}
+(effective threshold $N_0 = 7.85 \times 10^{10}$ and $275$ Lean~4 theorems),
+Preprint and Lean~4 formalization (December 2026),
+\url{https://github.com/ivan-fr/dual-smale-asymptotic}.
 
 \bibitem{DubininSugawa2009}
 V.~N.~Dubinin and T.~Sugawa,
 \emph{Dual mean value problem for complex polynomials},
 Proc.\ Japan Acad.\ Ser.\ A Math.\ Sci.\ \textbf{85} (2009), no.~9, 135--137.
 
+\bibitem{Goel2026}
+D.~Goel,
+\emph{The asymptotic dual Smale constant equals $1$, and other miscellanea}
+(including the universal $2/(5n)$ lower bound),
+Preprint, Hexagon Mathematics (November 2026).
+
+\bibitem{HKK2019}
+A.~Hinkkanen, I.~R.~Kayumov, and D.~M.~Khammatova,
+\emph{Dual Smale's mean value conjecture},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{147} (2019), no.~12, 5227--5237.
+
+\bibitem{HKK2025}
+A.~Hinkkanen, I.~R.~Kayumov, and D.~M.~Khammatova,
+\emph{Dual Smale's mean value conjecture for $n = 7$},
+Constr.\ Approx.\ \textbf{61} (2025), 603--613.
+
 \bibitem{KK2026}
 I.~R.~Kayumov and D.~M.~Khammatova,
-\emph{On a weighted $L^2$ inequality for critical points of polynomials and the
-dual Smale mean value conjecture},
-Preprint, 2026.
+\emph{On an inequality related to Dual Smale's mean value conjecture},
+J.\ Math.\ Anal.\ Appl.\ \textbf{556} (2026), Part~2, 130108.
 
 \bibitem{Ng2007}
 T.~W.~Ng,
 \emph{Smale's mean value conjecture for odd polynomials},
-J.\ Aust.\ Math.\ Soc.\ \textbf{75} (2003), 409--411; and dual formulation (2007).
+J.\ Aust.\ Math.\ Soc.\ \textbf{75} (2003), 409--427;
+and dual formulation (2007).
+
+\bibitem{Rump2006}
+S.~M.~Rump,
+\emph{Verification of positive definiteness},
+BIT Numer.\ Math.\ \textbf{46} (2006), no.~2, 433--452.
 
 \bibitem{Smale1981}
 S.~Smale,

@@ -2,28 +2,39 @@
 
 **Author:** Ivan Besevic (ESIEE-IT, France) — `ivan.besevic@edu.esiee-it.fr` — ORCID [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465)
 
-Complete proof of the **Dual Smale Mean Value Conjecture** for all complex polynomials `P : ℂ[X]` of degree $n = 11$, together with strict uniqueness of the extremal family $P_{11,c}(z) = \frac{1 - (1 - cz)^{11}}{11c}$.
+**Lean 4.36.0 Formalized Reduction + Independently Verified Exact/Interval Certificate Proof** of the **Dual Smale Mean Value Conjecture** for all complex polynomials `P : ℂ[X]` of degree $n = 11$, together with strict uniqueness of the extremal family $P_{11,c}(z) = \frac{1 - (1 - cz)^{11}}{11c}$.
 
-The proof pairs a **46-theorem pure-kernel Lean 4.36.0 formalization** (strictly audited on `[propext, Classical.choice, Quot.sound]` with zero `sorry`, zero `admit`, and zero `native_decide`) with a deterministic, independently re-verified zero-trust binary certificate archive (`DSM11V1`, Ordering B) checked end-to-end by a minimal standalone read-only Rust verifier ([`verifier/`](verifier/)).
+## Explicit Trust Boundary
+
+This proof architecture cleanly separates what is machine-checked inside Lean 4.36.0's pure kernel from the finite two-variable branch-and-bound certificate archive checked by our standalone read-only verifier:
+
+1. **Verified inside Lean 4.36.0's pure kernel** (**10 modules, 52 audited theorems**, strictly `[propext, Classical.choice, Quot.sound]`, zero `sorry`, zero `admit`, zero `native_decide`):
+   - Literal-polynomial FTA bridge, all-$n$ order-$n$ exact factorization, and **zero-box Stage 0** ($\delta = 1/5$ unit-disk ball).
+   - Grace–Walsh–Szegő coincidence, recursive Schur–Cohn zero-freeness, Gauss–Lucas + exterior Laguerre polar Schur–Cohn–Fujiwara SOS positivity, weighted-$\beta$ box perturbation bounds, zero-trigonometry stereographic `PolarBox` geometry, and all 10 compositional `BoxNodeClosed` proof-tree rules (including Stage-0 corner witness extraction).
+   - **Direct pure-kernel Lean 4 proofs of all 7 Stage-1 leaves** (`stage1b.bin` [1 leaf], `stage1d_q0.bin` [4 angular splits + 5 leaves], and `stage1d_q1.bin` [1 leaf]) in [`DualSmale11/Stage1Verified.lean`](lean/DualSmale11/Stage1Verified.lean), yielding the top-level theorem `dual_smale_11_of_2048_tasks` whose **only remaining hypotheses** are the 2,048 exact two-variable task roots (`tasks/tid_0000.bin .. tasks/tid_2047.bin`).
+2. **Independently verified by our standalone read-only exact `BigInt` + IEEE-754 outward-rounded interval verifier ([`verifier/`](verifier/))**:
+   - Six small read-only Rust source files (`interval.rs`, `geometry.rs`, `gws_check.rs`, `sos_check.rs`, `tree_check.rs`, `main.rs`) with zero search or optimization dependencies and **zero ad-hoc floating-point epsilons**.
+   - Uses sound IEEE-754 `next_down`/`next_up` outward-rounded real/complex intervals (`Iv`/`CIv`), certified Taylor `cos`/`sin` with Lagrange remainder bounds (zero `libm` trig), Rouché-certified exact `BigInt` Schur–Cohn (`schur_cohn_rouche_iv`), certified complex-ball Horner evaluation (`CertPoly`), strict exterior Laguerre pole checks (`norm_sq_iv(pole).lo >= 1.0`), and Sylvester/Rump outward-rounded interval Hermitian Cholesky (`d_i.lo > 0.0`).
+   - Independently verifies all **2,048** two-variable task proof trees (plus redundant re-checks of the 3 Stage-1 files), totaling **273,341,238 leaves** with **0 unclosed nodes**, against SHA-256 Merkle root `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750`.
 
 ## Final Verified Certificate Summary (`DSM11V1` / `OrderingB`)
 
 | Metric | Value |
 |---|---|
 | Format / Ordering | `DSM11V1` / `OrderingB` (`scale_i = 1,048,576`, `r_1b_i = 734,003` [0.70], `r_1d_i = 681,574` [0.65], `nr1=nt1=nr2=nt2=4`) |
+| Lean 4 pure-kernel theorems | **52 audited theorems** across 10 modules (`[propext, Classical.choice, Quot.sound]`), discharging Stage 0, Stage 1b, Stage 1d (`q0` & `q1`), and all proof-tree rules |
 | Certificate files | **2,051 / 2,051** (`stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, `tasks/tid_0000.bin` .. `tasks/tid_2047.bin`) |
 | Total verified leaves | **273,341,238** (`229,423,415` GWS [83.93%] + `43,917,823` SOS [16.07%]) |
 | Unclosed nodes | **0** |
-| Total uncompressed size | **10,793,020,493 bytes** (10.05 GiB) |
+| Uncompressed archive size | **10,793,020,493 bytes** (10.05 GiB) |
+| Zenodo archive (`dual-smale-n11-certs.tar.zst`) | **2.02 GiB** — reserved DOI **`10.5281/zenodo.24799213`** — SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d` |
 | Combined SHA-256 Merkle root (`DualSmale11/ManifestMerkleV1\0`) | `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750` |
-| Independent verification time | 3h 13m on 10-core Apple Silicon (`dual-smale-n11-verifier`, 2,051/2,051 files PASS) |
-| Lean 4 pure-kernel theorems | **46 audited theorems** across 9 modules (`[propext, Classical.choice, Quot.sound]`) |
 
-> The full 10.05 GiB binary certificate archive (2,051 `.bin` files) is hosted on Zenodo (link updated upon archival publication); this GitHub repository tracks the full certificate manifest [`certs/manifest.json`](certs/manifest.json) with per-file byte sizes, leaf counts, SHA-256 digests, and the combined Merkle root.
+> The full binary certificate archive (`dual-smale-n11-certs.tar.zst`, 2.02 GiB compressed / 10.05 GiB uncompressed, 2,051 `.bin` files) is archived on Zenodo under reserved DOI `10.5281/zenodo.24799213` (archive SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d`); this GitHub repository tracks the full certificate manifest [`certs/manifest.json`](certs/manifest.json) with per-file byte sizes, leaf counts, SHA-256 digests, and the combined Merkle root.
 
 ## Verified Pure-Kernel Lean 4.36.0 Modules
 
-All 9 modules in [`lean/DualSmale11/`](lean/DualSmale11/) compile cleanly inside the Lean 4.36.0 kernel and are continuously audited by GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+All 10 modules in [`lean/DualSmale11/`](lean/DualSmale11/) compile cleanly inside the Lean 4.36.0 kernel and are continuously audited by GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 1. **[`DualSmale11/Defs.lean`](lean/DualSmale11/Defs.lean)**: Core definitions and the all-degree (`n ≥ 2`) Fundamental Theorem of Algebra bridge (`exists_invCrits_representation`, `polyFromInvCrits_const_eval`).
 2. **[`DualSmale11/ExactFactorization.lean`](lean/DualSmale11/ExactFactorization.lean)**:
@@ -40,8 +51,9 @@ All 9 modules in [`lean/DualSmale11/`](lean/DualSmale11/) compile cleanly inside
    - Exact all-`(n, k)` multiaffine representation of $n\,Q_i(u \mathbin{\Vert} z)$ and unified **complex-combination `k`-var GWS closure theorem** (`kvar_gws_combo_exceeds_one`, covering 0/1/2/3/4-var GWS uniformly), plus direct Schur–Cohn + SOS and center-to-box homotopy corollaries.
    - Three complete literal-polynomial (`P : ℂ[X]`) Degree-11 symmetry & Stage-0 (`δ = 1/5`) reductions (`dual_smale_11_reduce_to_outside_stage0`, `dual_smale_11_reduce_to_modulus_sorted`, `dual_smale_11_reduce_to_max_dist1`).
 7. **[`DualSmale11/SchurFujiwaraSOS.lean`](lean/DualSmale11/SchurFujiwaraSOS.lean)**: Gauss–Lucas + Exterior Laguerre Polar Derivative (`|ζ| ≥ 1`) lifting to manifestly PSD Schur–Cohn–Fujiwara Hermitian forms (`schurFujiwaraForm_nonneg_of_roots_le_one`, `schurFujiwara_polarDeriv_nonneg`) and weighted Young–Cauchy–Schwarz box perturbation transfer (`kvar_polar_schur_sos_box_exceeds_one`).
-8. **[`DualSmale11/PolarBox.lean`](lean/DualSmale11/PolarBox.lean)**: Zero-trigonometry stereographic polar box geometry (`PolarBox.mem_norm_sub_center_le`, `PolarBox.mem_dist_to_one_bounds`, `PolarBox.grid_cover`) and exact radial cut / drop-dimension descent (`radial_cut_or_drop_desc`).
+8. **[`DualSmale11/PolarBox.lean`](lean/DualSmale11/PolarBox.lean)**: Zero-trigonometry stereographic polar box geometry (`PolarBox.mem_norm_sub_center_le`, `PolarBox.mem_dist_to_one_bounds`, `PolarBox.grid_cover`).
 9. **[`DualSmale11/ProofTree.lean`](lean/DualSmale11/ProofTree.lean)**: Compositional proof-tree soundness semantics (`BoxNodeClosed.of_gws_combo`, `BoxNodeClosed.of_polar_schur_sos`, `BoxNodeClosed.of_rcut_drop`, `BoxNodeClosed.of_stage0_extract_to_orderingC`) and top-level end-to-end literal-polynomial assembly (`dual_smale_11_of_orderingC_polarCover`, `dual_smale_11_of_orderingB_polarCover`).
+10. **[`DualSmale11/Stage1Verified.lean`](lean/DualSmale11/Stage1Verified.lean)**: Pure-integer factored-homotopy + Fejér–Riesz kernel proofs discharging `stage1b.bin` (`stage1b_closed`), `stage1d_q0.bin` (`stage1d_q0_closed`, 4 `of_splitT` splits + 5 leaves), and `stage1d_q1.bin` (`stage1d_q1_closed`, 1 leaf), plus exact reduction to the 2,048 two-variable tasks (`stage1d_q0_of_tasks`, `stage1d_q1_of_tasks`, **`dual_smale_11_of_2048_tasks`**).
 
 ## Reproducing the Verification
 
@@ -54,9 +66,9 @@ lake build DualSmale11
 lake env lean check_axioms.lean
 ```
 
-### 2. Independent Zero-Trust Certificate Verification (`verifier/`)
+### 2. Independent Exact `BigInt` + Outward-Rounded Interval Verification (`verifier/`)
 
-Download and extract the `DSM11V1` certificate archive from Zenodo into `<certs_dir>` (containing `manifest.json`, `stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, and `tasks/tid_0000.bin..tid_2047.bin`), then run the minimal standalone read-only verifier:
+Download and extract `dual-smale-n11-certs.tar.zst` from Zenodo (reserved DOI `10.5281/zenodo.24799213`) into `<certs_dir>` (containing `manifest.json`, `stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, and `tasks/tid_0000.bin..tid_2047.bin`), then run the minimal standalone read-only verifier:
 
 ```bash
 cd verifier
@@ -70,7 +82,7 @@ cd verifier
 cargo run --release -- file <certs_dir>/stage1b.bin
 ```
 
-The verifier independently checks every tree opcode, gap-free Ordering B domain partition, exact `BigInt` Schur–Cohn GWS leaf, manifestly-PSD Laguerre-polar Schur–Cohn–Fujiwara SOS leaf + strict Cholesky + weighted-$\beta$ box perturbation margin, per-file SHA-256 digest against [`certs/manifest.json`](certs/manifest.json), and the combined SHA-256 Merkle root `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750`.
+The verifier independently checks every tree opcode, gap-free Ordering B domain partition, Rouché-certified exact `BigInt` Schur–Cohn + certified Horner/Taylor GWS leaf, manifestly-PSD Laguerre-polar Schur–Cohn–Fujiwara SOS leaf + Sylvester/Rump outward-rounded interval Cholesky + weighted-$\beta$ box perturbation margin (with zero ad-hoc floating-point epsilons), per-file SHA-256 digest against [`certs/manifest.json`](certs/manifest.json), and the combined SHA-256 Merkle root `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750`.
 
 ## Paper
 

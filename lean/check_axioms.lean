@@ -46,3 +46,9 @@ import DualSmale11
 #print axioms DualSmale11.BoxNodeClosed.of_polar_schur_sos
 #print axioms DualSmale11.dual_smale_11_of_orderingC_polarCover
 #print axioms DualSmale11.dual_smale_11_of_orderingB_polarCover
+#print axioms DualSmale11.stage1b_closed
+#print axioms DualSmale11.stage1d_q0_closed
+#print axioms DualSmale11.stage1d_q1_closed
+#print axioms DualSmale11.stage1d_q0_of_tasks
+#print axioms DualSmale11.stage1d_q1_of_tasks
+#print axioms DualSmale11.dual_smale_11_of_2048_tasks
