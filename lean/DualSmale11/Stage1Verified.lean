@@ -1119,6 +1119,8 @@ private lemma listGetD_zeroList10 (r : Fin 10) : listGetD (0 : ℤ) zeroList10 r
 /-- **STAGE 1b PURE-KERNEL THEOREM** (discharges `hStage1b` / `stage1b.bin` completely inside Lean 4):
     For every `z : Fin 9 → ℂ` with `∀ t, ‖z t‖ ≤ R1b = 734,003 / 2^20`, there exists `j : Fin 10`
     such that `1 < ‖11 * Q_j(1, z_0, ..., z_8)‖`. -/
+#eval do IO.println "CP1_BEFORE_STAGE1B"; (← IO.getStdout).flush
+
 theorem stage1b_closed :
     BoxNodeClosed (show (0 + 1) + 9 = 10 by omega)
       (Fin.elim0 : Fin 0 → PolarBox) R1b 0 true false := by
@@ -1277,6 +1279,8 @@ private lemma listGetD_zeroList9 (r : Fin 9) : listGetD (0 : ℤ) zeroList9 r.va
 
 /-- Pure-`Q_0` slot weight vector `α = (1, 0)` matching every leaf of `stage1d_q0.bin` & `stage1d_q1.bin`. -/
 private def alpha10 : Fin 2 → ℂ := fun i => if i = 0 then 1 else 0
+
+#eval do IO.println "CP2_BEFORE_LEAF_LEMMA"; (← IO.getStdout).flush
 
 private lemma stage1d_leaf_of_int_cert
     {B : PolarBox} (hB : B.Valid)
@@ -1467,6 +1471,8 @@ private lemma rotQ_one : rotQ 1 = Complex.I := rfl
 
 /-! #### The 6 Stage-1d Pure-Kernel Box Closures (`q0_0..q0_4`, `q1_0`) -/
 
+#eval do IO.println "CP3_BEFORE_Q0_0"; (← IO.getStdout).flush
+
 private lemma stage1d_q0_0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => ⟨0, 699 / 1000, 1, 0, 1 / 4⟩) (13 / 20 : ℝ) 0 true false := by
@@ -1569,6 +1575,8 @@ private lemma updateBox_k1 (B B' : PolarBox) :
 
 /-- **STAGE 1d QUADRANT-0 PURE-KERNEL THEOREM** (replays all 4 `of_splitT` splits + 5 GWS leaves
     of `stage1d_q0.bin` completely inside Lean 4's pure kernel!). -/
+#eval do IO.println "CP4_BEFORE_Q0_CLOSED"; (← IO.getStdout).flush
+
 theorem stage1d_q0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => PolarBox.fullQuad 0 R1b 1) R1d 0 true false := by
@@ -1594,6 +1602,8 @@ theorem stage1d_q0_closed :
 
 /-- **STAGE 1d QUADRANT-1 PURE-KERNEL THEOREM** (discharges `stage1d_q1.bin` in 1 GWS leaf
     completely inside Lean 4's pure kernel!). -/
+#eval do IO.println "CP5_BEFORE_Q1_CLOSED"; (← IO.getStdout).flush
+
 theorem stage1d_q1_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
       (fun _ : Fin 1 => PolarBox.fullQuad 1 R1b 1) R1d 0 true false := by
@@ -1643,6 +1653,8 @@ private lemma fullQuad_eq_polarBoxOfDyadic (q : Fin 4) (rLo : ℕ) :
       polarBoxOfDyadic q rLo scaleI 0 scaleI := by
   unfold PolarBox.fullQuad polarBoxOfDyadic scaleI
   congr 1 <;> norm_num
+
+#eval do IO.println "CP6_BEFORE_QUAD_OF_TASKS"; (← IO.getStdout).flush
 
 private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     (hStage1d : BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1756,6 +1768,8 @@ theorem stage1d_q1_of_tasks
     (`stage1d_q1.bin`, 1 leaf) inside Lean 4.36.0's pure kernel — leaving ONLY the exact
     2,048 two-variable Ordering B task boxes (`tasks/tid_0000.bin .. tasks/tid_2047.bin`)
     as hypotheses! -/
+#eval do IO.println "CP7_BEFORE_MASTER"; (← IO.getStdout).flush
+
 theorem dual_smale_11_of_2048_tasks
     (hTasks : ∀ tid : Fin 2048,
       BoxNodeClosed (show (2 + 1) + 7 = 10 by omega)
