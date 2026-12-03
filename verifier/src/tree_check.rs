@@ -1,8 +1,9 @@
-//! Strictly read-only parser & recursive verifier for `DSM11V1\0` proof trees,
+//! Strictly read-only, 100% sound parser & recursive verifier for `DSM11V1\0` proof trees,
 //! aligned 1-to-1 with `DualSmale11/ProofTree.lean`.
 
-use crate::geometry::{PolarBox, C, S_F, S_I};
+use crate::geometry::{PolarBox, S_I};
 use crate::gws_check::verify_gws_leaf;
+use crate::interval::{CIv, Iv};
 use crate::sos_check::{reconstruct_s_mat, verify_sos_leaf, SosCert, SosGramBlock};
 use sha2::{Digest, Sha256};
 
@@ -58,36 +59,50 @@ struct ByteReader<'a> {
 }
 
 impl<'a> ByteReader<'a> {
-    fn new(buf: &'a [u8]) -> Self { Self { buf, pos: 0 } }
+    fn new(buf: &'a [u8]) -> Self {
+        Self { buf, pos: 0 }
+    }
     fn read_u8(&mut self) -> Result<u8, String> {
-        if self.pos >= self.buf.len() { return Err("Unexpected EOF reading u8".into()); }
+        if self.pos >= self.buf.len() {
+            return Err("Unexpected EOF reading u8".into());
+        }
         let v = self.buf[self.pos];
         self.pos += 1;
         Ok(v)
     }
     fn read_u16(&mut self) -> Result<u16, String> {
-        if self.pos + 2 > self.buf.len() { return Err("Unexpected EOF reading u16".into()); }
+        if self.pos + 2 > self.buf.len() {
+            return Err("Unexpected EOF reading u16".into());
+        }
         let v = u16::from_le_bytes(self.buf[self.pos..self.pos + 2].try_into().unwrap());
         self.pos += 2;
         Ok(v)
     }
     fn read_u32(&mut self) -> Result<u32, String> {
-        if self.pos + 4 > self.buf.len() { return Err("Unexpected EOF reading u32".into()); }
+        if self.pos + 4 > self.buf.len() {
+            return Err("Unexpected EOF reading u32".into());
+        }
         let v = u32::from_le_bytes(self.buf[self.pos..self.pos + 4].try_into().unwrap());
         self.pos += 4;
         Ok(v)
     }
     fn read_i32(&mut self) -> Result<i32, String> {
-        if self.pos + 4 > self.buf.len() { return Err("Unexpected EOF reading i32".into()); }
+        if self.pos + 4 > self.buf.len() {
+            return Err("Unexpected EOF reading i32".into());
+        }
         let v = i32::from_le_bytes(self.buf[self.pos..self.pos + 4].try_into().unwrap());
         self.pos += 4;
         Ok(v)
     }
     fn read_f64(&mut self) -> Result<f64, String> {
-        if self.pos + 8 > self.buf.len() { return Err("Unexpected EOF reading f64".into()); }
+        if self.pos + 8 > self.buf.len() {
+            return Err("Unexpected EOF reading f64".into());
+        }
         let v = f64::from_le_bytes(self.buf[self.pos..self.pos + 8].try_into().unwrap());
         self.pos += 8;
-        if !v.is_finite() { return Err("Non-finite f64 in certificate".into()); }
+        if !v.is_finite() {
+            return Err("Non-finite f64 in certificate".into());
+        }
         Ok(v)
     }
 }
@@ -131,28 +146,34 @@ pub fn verify_cert_bytes(bytes: &[u8]) -> Result<VerifyReport, String> {
             return Err(format!("Cert {}: invalid m={} k_slots={}", cid, m, k_slots));
         }
         let mut lam = Vec::with_capacity(k_slots);
-        let mut lam_sum = 0.0f64;
+        let mut lam_sum = Iv::ZERO;
         for _ in 0..k_slots {
             let li = rd.read_f64()?;
-            if li < 0.0 { return Err(format!("Cert {}: negative lam {}", cid, li)); }
-            lam.push(li);
-            lam_sum += li;
+            if li < 0.0 {
+                return Err(format!("Cert {}: negative lam {}", cid, li));
+            }
+            let li_iv = Iv::point(li);
+            lam.push(li_iv);
+            lam_sum = lam_sum + li_iv;
         }
-        if (lam_sum - 1.0).abs() > 1e-9 {
-            return Err(format!("Cert {}: lam sum {} != 1", cid, lam_sum));
+        if !lam_sum.is_finite() || lam_sum.lo <= 0.0 {
+            return Err(format!("Cert {}: non-positive lam sum {:?}", cid, lam_sum));
         }
         let mut betas = Vec::with_capacity(k_slots);
         for _ in 0..k_slots {
             let mut bi = Vec::with_capacity(k_slots);
-            let mut bsum = 0.0f64;
+            let mut bsum = Iv::ZERO;
             for _ in 0..k_slots {
                 let bp = rd.read_f64()?;
-                if bp <= 0.0 { return Err(format!("Cert {}: non-positive beta {}", cid, bp)); }
-                bi.push(bp);
-                bsum += bp;
+                if bp <= 0.0 {
+                    return Err(format!("Cert {}: non-positive beta {}", cid, bp));
+                }
+                let bp_iv = Iv::point(bp);
+                bi.push(bp_iv);
+                bsum = bsum + bp_iv;
             }
-            if bsum >= 1.0 - 1e-9 {
-                return Err(format!("Cert {}: beta row sum {} >= 1", cid, bsum));
+            if !bsum.is_finite() || bsum.hi >= 1.0 {
+                return Err(format!("Cert {}: beta row sum {:?} >= 1", cid, bsum));
             }
             betas.push(bi);
         }
@@ -161,25 +182,39 @@ pub fn verify_cert_bytes(bytes: &[u8]) -> Result<VerifyReport, String> {
         for _ in 0..n_blocks {
             let kind = rd.read_u8()?;
             let d_order = rd.read_u8()?;
-            let pole = C::new(rd.read_f64()?, rd.read_f64()?);
+            let pole = CIv::point(rd.read_f64()?, rd.read_f64()?);
             let n_modes = rd.read_u8()? as usize;
             if (d_order as usize) >= m {
-                return Err(format!("Cert {}: invalid d_order {} for m={}", cid, d_order, m));
+                return Err(format!(
+                    "Cert {}: invalid d_order {} for m={}",
+                    cid, d_order, m
+                ));
             }
             let big_m = m - (d_order as usize);
             let mut modes = Vec::with_capacity(n_modes);
             for _ in 0..n_modes {
                 let mut v = Vec::with_capacity(big_m);
                 for _ in 0..big_m {
-                    v.push(C::new(rd.read_f64()?, rd.read_f64()?));
+                    v.push(CIv::point(rd.read_f64()?, rd.read_f64()?));
                 }
                 modes.push(v);
             }
-            blocks.push(SosGramBlock { kind, d_order, pole, modes });
+            blocks.push(SosGramBlock {
+                kind,
+                d_order,
+                pole,
+                modes,
+            });
         }
-        let (s_mat, s_frob) = reconstruct_s_mat(m, &blocks)
+        let s_mat = reconstruct_s_mat(m, &blocks)
             .ok_or_else(|| format!("Cert {}: failed SosGramBlock reconstruction", cid))?;
-        certs.push(SosCert { m, lam, betas, s_mat, s_frob });
+        certs.push(SosCert {
+            m,
+            lam,
+            lam_sum,
+            betas,
+            s_mat,
+        });
     }
 
     let mut rep = VerifyReport {
@@ -295,9 +330,11 @@ fn verify_node(
             if !req_w1_out || k == 0 {
                 return Err("OP_STAGE0_W1_PRUNE without req_w1_out".into());
             }
-            let (_, max_d1) = boxes[0].dist_to_one_bounds();
-            if max_d1 > 0.20 - 1e-12 {
-                return Err(format!("OP_STAGE0_W1_PRUNE failed: max_d1={:.12}", max_d1));
+            if !boxes[0].inside_stage0_ball() {
+                return Err(format!(
+                    "OP_STAGE0_W1_PRUNE failed: {:?}",
+                    boxes[0].dist_to_one_bounds_iv()
+                ));
             }
             rep.s0_w1_prune += 1;
             Ok(())
@@ -307,9 +344,12 @@ fn verify_node(
                 return Err("OP_STAGE0_EXTRACT without req_out or k>=9".into());
             }
             for (i, b) in boxes.iter().enumerate() {
-                let (_, max_di) = b.dist_to_one_bounds();
-                if max_di > 0.20 - 1e-12 {
-                    return Err(format!("OP_STAGE0_EXTRACT failed on slot {}: {:.12}", i, max_di));
+                if !b.inside_stage0_ball() {
+                    return Err(format!(
+                        "OP_STAGE0_EXTRACT failed on slot {}: {:?}",
+                        i,
+                        b.dist_to_one_bounds_iv()
+                    ));
                 }
             }
             rep.s0_extract += 1;
@@ -324,10 +364,15 @@ fn verify_node(
         OP_RCUT_DROP => {
             let r_cut_i = rd.read_i32()? as i64;
             if r_cut_i < 0 || r_cut_i > r_cur_i || k >= 9 || (req_w1_out && k == 0) {
-                return Err(format!("Invalid OP_RCUT_DROP r_cut_i={} r_cur_i={}", r_cut_i, r_cur_i));
+                return Err(format!(
+                    "Invalid OP_RCUT_DROP r_cut_i={} r_cur_i={}",
+                    r_cut_i, r_cur_i
+                ));
             }
             rep.rcut_drops += 1;
-            verify_node(rd, certs, &boxes, r_cut_i, ord_from, req_out, req_w1_out, rep)?;
+            verify_node(
+                rd, certs, &boxes, r_cut_i, ord_from, req_out, req_w1_out, rep,
+            )?;
             for q in 0..4u8 {
                 let mut child = boxes.clone();
                 child.push(PolarBox::full_quad(q, r_cut_i, r_cur_i));
@@ -344,21 +389,34 @@ fn verify_node(
             for _ in 0..=k {
                 weights_q28.push((rd.read_i32()?, rd.read_i32()?));
             }
-            if !verify_gws_leaf(&boxes, r_cur_i as f64 / S_F, n_code, &weights_q28) {
-                return Err(format!("OP_LEAF_GWS failed at k={} r={:.6}", k, r_cur_i as f64 / S_F));
+            if !verify_gws_leaf(&boxes, r_cur_i, n_code, &weights_q28) {
+                return Err(format!("OP_LEAF_GWS failed at k={} r_i={}", k, r_cur_i));
             }
             rep.leaf_gws += 1;
             rep.leaves_by_k[k] += 1;
             Ok(())
         }
         OP_LEAF_SOS => {
-            let cid = rd.read_u16()? as usize;
-            let cert = certs.get(cid).ok_or_else(|| format!("Invalid SOS cert_id {}", cid))?;
-            if cert.m != 9 - k {
-                return Err(format!("SOS cert {} m={} != 9-k={}", cid, cert.m, 9 - k));
+            if r_cur_i <= 0 {
+                return Err("OP_LEAF_SOS requires r_cur_i > 0".into());
             }
-            if !verify_sos_leaf(cert, &boxes, r_cur_i as f64 / S_F) {
-                return Err(format!("OP_LEAF_SOS failed for cert {} at k={}", cid, k));
+            let cid = rd.read_u16()? as usize;
+            let cert = certs
+                .get(cid)
+                .ok_or_else(|| format!("Invalid SOS cert_id {}", cid))?;
+            if cert.m != 9 - k {
+                return Err(format!(
+                    "SOS cert {} m={} != 9-k={}",
+                    cid,
+                    cert.m,
+                    9 - k
+                ));
+            }
+            if !verify_sos_leaf(cert, &boxes, r_cur_i) {
+                return Err(format!(
+                    "OP_LEAF_SOS failed for cert {} at k={} r_i={}",
+                    cid, k, r_cur_i
+                ));
             }
             rep.leaf_sos += 1;
             rep.leaves_by_k[k] += 1;

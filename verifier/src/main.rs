@@ -7,6 +7,7 @@
 
 mod geometry;
 mod gws_check;
+mod interval;
 mod sos_check;
 mod tree_check;
 
@@ -251,5 +252,25 @@ fn main() {
     if let Err(e) = res {
         eprintln!("[VERIFICATION FAILED] {}", e);
         process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn test_stage1_certificates_if_present() {
+        let out_certs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../rust/out_certs");
+        for name in ["stage1b.bin", "stage1d_q0.bin", "stage1d_q1.bin"] {
+            let p = out_certs.join(name);
+            if p.exists() {
+                let bytes = fs::read(&p).expect("read stage1 cert");
+                let rep = verify_cert_bytes(&bytes)
+                    .unwrap_or_else(|e| panic!("{} failed sound verification: {}", name, e));
+                assert!(rep.leaf_gws + rep.leaf_sos > 0);
+            }
+        }
     }
 }

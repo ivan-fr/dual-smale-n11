@@ -1,35 +1,12 @@
-//! Zero-trigonometry stereographic `PolarBox` geometry and exact `BigInt` Schur-Cohn
-//! zero-freeness test matching `DualSmale11/PolarBox.lean` and `DualSmale11/SchurCohn.lean`.
+//! Zero-trigonometry stereographic `PolarBox` interval geometry and Rouché-certified
+//! exact `BigInt` Schur-Cohn zero-freeness test matching `DualSmale11/PolarBox.lean`
+//! and `DualSmale11/SchurCohn.lean`.
 
+use crate::interval::{CIv, Iv};
 use num_bigint::BigInt;
 use num_traits::Zero;
-use std::ops::{Add, Div, Mul, Neg, Sub};
 
 pub const S_I: i64 = 1 << 20; // 1_048_576
-pub const S_F: f64 = S_I as f64;
-
-#[derive(Clone, Copy, Debug)]
-pub struct C {
-    pub re: f64,
-    pub im: f64,
-}
-
-impl C {
-    pub const ZERO: C = C { re: 0.0, im: 0.0 };
-    pub const ONE: C = C { re: 1.0, im: 0.0 };
-    #[inline] pub fn new(re: f64, im: f64) -> Self { C { re, im } }
-    #[inline] pub fn norm_sq(self) -> f64 { self.re * self.re + self.im * self.im }
-    #[inline] pub fn norm(self) -> f64 { self.norm_sq().sqrt() }
-    #[inline] pub fn conj(self) -> Self { C { re: self.re, im: -self.im } }
-    #[inline] pub fn inv(self) -> Self { let n2 = self.norm_sq(); C { re: self.re / n2, im: -self.im / n2 } }
-    #[inline] pub fn scale(self, s: f64) -> Self { C { re: self.re * s, im: self.im * s } }
-}
-
-impl Add for C { type Output = C; #[inline] fn add(self, o: C) -> C { C::new(self.re + o.re, self.im + o.im) } }
-impl Sub for C { type Output = C; #[inline] fn sub(self, o: C) -> C { C::new(self.re - o.re, self.im - o.im) } }
-impl Mul for C { type Output = C; #[inline] fn mul(self, o: C) -> C { C::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re) } }
-impl Div for C { type Output = C; #[inline] fn div(self, o: C) -> C { self * o.inv() } }
-impl Neg for C { type Output = C; #[inline] fn neg(self) -> C { C::new(-self.re, -self.im) } }
 
 /// Zero-trigonometry stereographic polar box:
 /// `w = r * i^q * ((1 - t^2) + 2 i t) / (1 + t^2)`,
@@ -43,19 +20,25 @@ pub struct PolarBox {
     pub t_hi: i64,
 }
 
-#[inline]
-pub fn rot_q_f64(q: u8, re: f64, im: f64) -> (f64, f64) {
+#[inline(always)]
+pub fn rot_q_iv(q: u8, re: Iv, im: Iv) -> CIv {
     match q & 3 {
-        0 => (re, im),
-        1 => (-im, re),
-        2 => (-re, -im),
-        _ => (im, -re),
+        0 => CIv::new(re, im),
+        1 => CIv::new(-im, re),
+        2 => CIv::new(-re, -im),
+        _ => CIv::new(im, -re),
     }
 }
 
 impl PolarBox {
     pub fn full_quad(q: u8, r_lo: i64, r_hi: i64) -> Self {
-        Self { q, r_lo, r_hi, t_lo: 0, t_hi: S_I }
+        Self {
+            q,
+            r_lo,
+            r_hi,
+            t_lo: 0,
+            t_hi: S_I,
+        }
     }
 
     pub fn split_r(&self) -> (Self, Self) {
@@ -78,28 +61,46 @@ impl PolarBox {
             && self.t_hi <= S_I
     }
 
-    /// Center `(re, im)` and rigorous Euclidean radius bound matching `PolarBox.mem_norm_sub_center_le`.
-    pub fn center_and_radius_f64(&self) -> ((f64, f64), f64) {
-        let r0 = 0.5 * (self.r_lo + self.r_hi) as f64 / S_F;
-        let dr = 0.5 * (self.r_hi - self.r_lo) as f64 / S_F;
-        let t0 = 0.5 * (self.t_lo + self.t_hi) as f64 / S_F;
-        let dt = 0.5 * (self.t_hi - self.t_lo) as f64 / S_F;
-        let t_lo = self.t_lo as f64 / S_F;
-        let r_hi = self.r_hi as f64 / S_F;
-        let d0 = 1.0 + t0 * t0;
-        let u0_re = (1.0 - t0 * t0) / d0;
-        let u0_im = (2.0 * t0) / d0;
-        let (c_re, c_im) = rot_q_f64(self.q, r0 * u0_re, r0 * u0_im);
-        let chord_sq = 4.0 * r_hi * r0 * dt * dt / ((1.0 + t_lo * t_lo) * d0);
-        let rad = (dr * dr + chord_sq).sqrt();
-        ((c_re, c_im), rad)
+    /// Outward-rounded enclosure `(center_iv, radius_iv)` of `PolarBox.center` and
+    /// `PolarBox.radius`, matching `PolarBox.mem_norm_sub_center_le`.
+    pub fn center_and_radius_iv(&self) -> (CIv, Iv) {
+        let two_s = Iv::from_i64(2 * S_I);
+        let s_iv = Iv::from_i64(S_I);
+        let r0 = Iv::from_i64(self.r_lo + self.r_hi) / two_s;
+        let dr = Iv::from_i64(self.r_hi - self.r_lo) / two_s;
+        let t0 = Iv::from_i64(self.t_lo + self.t_hi) / two_s;
+        let dt = Iv::from_i64(self.t_hi - self.t_lo) / two_s;
+        let t_lo = Iv::from_i64(self.t_lo) / s_iv;
+        let r_hi = Iv::from_i64(self.r_hi) / s_iv;
+
+        let t0_sq = t0.sqr();
+        let d0 = Iv::ONE + t0_sq;
+        let u0_re = (Iv::ONE - t0_sq) / d0;
+        let u0_im = (Iv::TWO * t0) / d0;
+        let center = rot_q_iv(self.q, r0 * u0_re, r0 * u0_im);
+
+        let rad = if self.r_lo == self.r_hi && self.t_lo == self.t_hi {
+            Iv::ZERO
+        } else {
+            let chord_sq =
+                (Iv::from_i64(4) * r_hi * r0 * dt.sqr()) / ((Iv::ONE + t_lo.sqr()) * d0);
+            (dr.sqr() + chord_sq).sqrt_nonneg()
+        };
+        (center, rad)
     }
 
-    /// Returns `(min_dist_to_1_lower, max_dist_to_1_upper)` matching `PolarBox.mem_dist_to_one_bounds`.
-    pub fn dist_to_one_bounds(&self) -> (f64, f64) {
-        let ((cr, ci), d) = self.center_and_radius_f64();
-        let dc = ((cr - 1.0).powi(2) + ci * ci).sqrt();
-        ((dc - d).max(0.0), dc + d)
+    /// Certified enclosure `(min_dist_to_1, max_dist_to_1)` matching `PolarBox.mem_dist_to_one_bounds`.
+    pub fn dist_to_one_bounds_iv(&self) -> (Iv, Iv) {
+        let (center, rad) = self.center_and_radius_iv();
+        let dc = (center - CIv::ONE).norm();
+        ((dc - rad).max_zero(), dc + rad)
+    }
+
+    /// Certified check that `||B.center - 1|| + B.radius <= 1/5` (zero ad-hoc cushion).
+    pub fn inside_stage0_ball(&self) -> bool {
+        let (_, max_d1) = self.dist_to_one_bounds_iv();
+        let one_fifth = Iv::from_ratio_i64(1, 5);
+        max_d1.is_finite() && max_d1.hi <= one_fifth.lo
     }
 }
 
@@ -112,7 +113,13 @@ pub fn split_grid(q: u8, r_lo: i64, r_hi: i64, nr: usize, nt: usize) -> Vec<Pola
         for it in 0..nt {
             let tl = (S_I * it as i64) / nt as i64;
             let th = (S_I * (it + 1) as i64) / nt as i64;
-            out.push(PolarBox { q, r_lo: rl, r_hi: rh, t_lo: tl, t_hi: th });
+            out.push(PolarBox {
+                q,
+                r_lo: rl,
+                r_hi: rh,
+                t_lo: tl,
+                t_hi: th,
+            });
         }
     }
     out
@@ -232,8 +239,12 @@ pub fn schur_cohn_exact(c_re: &[i128], c_im: &[i128]) -> bool {
             }
         }
         if min_tz > 0 && min_tz < u64::MAX {
-            for r in &mut nxt_re { *r >>= min_tz; }
-            for i in &mut nxt_im { *i >>= min_tz; }
+            for r in &mut nxt_re {
+                *r >>= min_tz;
+            }
+            for i in &mut nxt_im {
+                *i >>= min_tz;
+            }
         }
         p_re = nxt_re;
         p_im = nxt_im;
@@ -243,4 +254,98 @@ pub fn schur_cohn_exact(c_re: &[i128], c_im: &[i128]) -> bool {
         }
     }
     !p_re[0].is_zero() || !p_im[0].is_zero()
+}
+
+/// Rouché-certified zero-freeness test for an interval-enclosed polynomial
+/// `f(zeta) = sum_{j=0}^{deg-1} c_j zeta^j` with `c_j in coeffs[j]`.
+///
+/// Constructs an exact dyadic approximation `f_tilde(zeta) = 2^{-S} sum (q_re[j] + i q_im[j]) zeta^j`,
+/// proves `f_tilde` has ZERO roots in `|zeta| <= 1` using exact `BigInt` Schur-Cohn (`schur_cohn_exact`),
+/// and returns `Some(delta_sc)` where `delta_sc` is a certified upper bound on
+/// `sup_{|zeta|=1} |f(zeta) - f_tilde(zeta)| <= sum_j |c_j - c_tilde_j|`.
+///
+/// By Rouché's theorem, whenever the caller also certifies `min_{|zeta|=1} |f(zeta)| > delta_sc`,
+/// `f` is guaranteed with 100% mathematical certainty to have ZERO roots in `|zeta| <= 1`.
+pub fn schur_cohn_rouche_iv(coeffs: &[CIv]) -> Option<f64> {
+    let deg = coeffs.len();
+    if deg == 0 || deg > 16 {
+        return None;
+    }
+    const SC_SHIFT: u32 = 36;
+    let scale_f = (1u64 << SC_SHIFT) as f64;
+    let scale_iv = Iv::point(scale_f);
+
+    let mut q_re = [0i128; 16];
+    let mut q_im = [0i128; 16];
+    let mut delta_iv = Iv::ZERO;
+
+    for (j, &c) in coeffs.iter().enumerate() {
+        if !c.is_finite() {
+            return None;
+        }
+        let mid_re = 0.5 * (c.re.lo + c.re.hi);
+        let mid_im = 0.5 * (c.im.lo + c.im.hi);
+        if !mid_re.is_finite() || !mid_im.is_finite() || mid_re.abs() > 1e15 || mid_im.abs() > 1e15 {
+            return None;
+        }
+        let qr = (mid_re * scale_f).round() as i128;
+        let qi = (mid_im * scale_f).round() as i128;
+        q_re[j] = qr;
+        q_im[j] = qi;
+
+        let c_tilde = CIv::new(Iv::from_i128(qr) / scale_iv, Iv::from_i128(qi) / scale_iv);
+        delta_iv = delta_iv + (c - c_tilde).norm();
+    }
+
+    if !delta_iv.is_finite() {
+        return None;
+    }
+    if !schur_cohn_exact(&q_re[..deg], &q_im[..deg]) {
+        return None;
+    }
+    Some(delta_iv.hi)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_schur_cohn_rouche() {
+        // f(z) = 2 + z has its only root at z = -2 (outside |z| <= 1)
+        let poly_ok = [CIv::point(2.0, 0.0), CIv::ONE];
+        let delta = schur_cohn_rouche_iv(&poly_ok).expect("2 + z is zero-free on unit disk");
+        assert!(delta < 1e-10);
+
+        // f(z) = 1 + 2 z has a root at z = -1/2 (inside |z| <= 1)
+        let poly_bad = [CIv::ONE, CIv::point(2.0, 0.0)];
+        assert!(schur_cohn_rouche_iv(&poly_bad).is_none());
+    }
+
+    #[test]
+    fn test_polar_box_stage0_ball() {
+        // Point box at w = 1.0 has distance 0 <= 1/5
+        let b_one = PolarBox {
+            q: 0,
+            r_lo: S_I,
+            r_hi: S_I,
+            t_lo: 0,
+            t_hi: 0,
+        };
+        assert!(b_one.inside_stage0_ball());
+        let (c, rad) = b_one.center_and_radius_iv();
+        assert!(c.re.lo <= 1.0 && c.re.hi >= 1.0);
+        assert!(c.im.lo <= 0.0 && c.im.hi >= 0.0);
+        assert_eq!(rad, Iv::ZERO);
+
+        // Box at w = -1.0 has distance 2 > 1/5
+        let b_neg = PolarBox {
+            q: 2,
+            r_lo: S_I,
+            r_hi: S_I,
+            t_lo: 0,
+            t_hi: 0,
+        };
+        assert!(!b_neg.inside_stage0_ball());
+    }
 }
