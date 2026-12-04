@@ -23,7 +23,13 @@ jobs:
         working-directory: lean
         run: |
           lake build DualSmale11.ProofTree DualSmale11.Stage1Kernel
-          timeout 120 lake env lean -DElab.async=false -Dprofiler=true -Dprofiler.threshold=1000 DualSmale11/Stage1Verified.lean
+          for cut in 1118 1199 1468 1485 1569 1645; do
+            echo "=== BISECT CUT <= $cut ==="
+            head -n "$cut" DualSmale11/Stage1Verified.lean > /tmp/s1_cut.lean
+            printf "\nend DualSmale11\n" >> /tmp/s1_cut.lean
+            timeout 30 lake env lean /tmp/s1_cut.lean && echo "PASS <= $cut" || { echo "STOPPED AT <= $cut (rc=$?)"; exit 1; }
+          done
+          timeout 45 lake env lean DualSmale11/Stage1Verified.lean && echo "PASS FULL" || { echo "STOPPED AT FULL (rc=$?)"; exit 1; }
           lake build DualSmale11
       - name: Audit axioms & forbid forbidden keywords
         working-directory: lean
