@@ -167,17 +167,48 @@ entirely inside Lean~4's pure kernel~\cite{Besevic2026N10}.
 For general $n$, Goel~\cite{Goel2026} recently established the universal
 all-$n$ lower bound $2/(5n)$ and proved that the asymptotic dual Smale
 constant equals~$1$, while Besevic~\cite{Besevic2026Asymp} obtained an
-effective asymptotic threshold $N_0 = 7.85 \times 10^{10}$ supported by $275$
+effective asymptotic threshold $N_0 = 7.85 \times 10^{10}$ supported by $409$
 pure-kernel Lean~4 theorems.
 On the global algebraic side, Kayumov and Khammatova~\cite{KK2026} introduced
 the Tischler--Tyson-type weighted $L^2$ functional $F_n$, proving $F_n \ge 0$
 for $n \le 5$ and exhibiting a counterexample at $n = 9$; our companion
 classification~\cite{Besevic2026Deg8} proved the exact characterization
 $F_n \ge 0 \iff n \le 8$ (with exact rational SOS proofs for $n = 6, 7, 8$ and
-an explicit negative tail for all $n \ge 9$). Thus every degree $n \ge 9$ lies
+a Lean-verified dyadic counterexample at $n = 9$; see Remark~\ref{rem:fn-neg-tail}
+for a self-contained elementary proof that $F_n < 0$ for every $n \ge 9$). Thus
+every degree $n \ge 9$ lies
 genuinely beyond single-form global $L^2$ positivity and requires separating
 the local extremal neighborhood of $(1,\dots,1)$ from the compact outer
 parameter space in $\overline{\D}^{n-1}$.
+
+\begin{remark}[Self-contained proof that $F_n < 0$ for all $n \ge 9$]
+\label{rem:fn-neg-tail}
+On the bimodal family $w = (1, z, \dots, z) \in (\C \setminus \{0\})^{n-1}$,
+direct integration gives $n Q_0(z) = \frac{(1 - z)^n + n z - 1}{(n - 1) z^2}$,
+$n Q_1(z) = \frac{n z - 1}{(n - 1) z}$, and
+$n^2 F_n(1, z, \dots, z) = (|n Q_0(z)|^2 - 1) + (n - 2)|z|^{2(n-2)}(|n Q_1(z)|^2 - 1)$.
+Let $c_* \approx -2.088843 + 7.461489 i$ ($7.74 < |c_*| < 7.75$) be the smallest
+nonzero root of $e^{-c_*} = 1 - c_*$, and set $u := -c_*/n$,
+$z_n := 1 - e^u$, and $r := |u| = |c_*|/n$. Then
+$(1 - z_n)^n + n z_n - 1 = -n(e^u - 1 - u)$, whence
+$n Q_0(z_n) = -\frac{n}{n-1}\frac{e^u - 1 - u}{(e^u - 1)^2}$.
+Using $\frac{1}{(k+2)!} \le \frac{1}{2 \cdot 3^k}$ ($k \ge 0$) gives
+$|e^u - 1 - u| \le \frac{3 r^2}{2(3 - r)}$ and
+$r\frac{6 - 5r}{2(3 - r)} \le |e^u - 1| \le r\frac{6 + r}{2(3 - r)}$.
+For every $n \ge 20$, $r \le \frac{7.75}{20} = 0.3875$, so
+$|n Q_0(z_n)| \le \frac{n}{n-1}\frac{6(3-r)}{(6-5r)^2} < 0.99977$,
+$|z_n| < 0.4738$, $(n-1)|z_n| > 5.71$, $|n Q_1(z_n)| < 1.23$, and hence
+$n^2 F_n(1, z_n, \dots, z_n) < 0.99977^2 - 1 + 18\cdot 0.4738^{36}\cdot 0.52
+< -4.5\times 10^{-4} < 0$.
+For the $11$ remaining degrees $n = 9, \dots, 19$, exact rational evaluation at
+$z = \frac{1}{4}+\frac{7}{8}i$ ($n = 9$), $\frac{3}{32}+\frac{27}{32}i$ ($10$),
+$\frac{1}{16}+\frac{49}{64}i$ ($11$, giving $n^2 F_{11} \approx -0.8239$),
+$\frac{1}{32}+\frac{11}{16}i$ ($12$), $\frac{1}{64}+\frac{41}{64}i$ ($13$),
+$\frac{19}{32}i$ ($14$), $-\frac{1}{64}+\frac{35}{64}i$ ($15$),
+$-\frac{1}{64}+\frac{33}{64}i$ ($16$), $-\frac{1}{32}+\frac{31}{64}i$ ($17$),
+$-\frac{1}{32}+\frac{29}{64}i$ ($18$), and $-\frac{1}{32}+\frac{27}{64}i$ ($19$)
+yields $n^2 F_n \in [-0.847, -0.147] < 0$. Thus $F_n < 0$ for every $n \ge 9$.
+\end{remark}
 
 \begin{theorem}[Main Theorem --- Degree $11$ Dual Smale Conjecture]\label{thm:main}
 Let $P \in \C[z]$ be any complex polynomial of degree $\deg P = 11$ with
