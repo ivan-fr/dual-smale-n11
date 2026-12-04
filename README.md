@@ -28,10 +28,10 @@ This proof architecture cleanly separates what is machine-checked inside Lean 4.
 | Unclosed nodes | **0** |
 | Sound interval verification wall time | **16,855.75 s** (`4 h 40 m 56 s`, zero ad-hoc epsilons, `0` unclosed — transcript in [`certs/verification_report.txt`](certs/verification_report.txt)) |
 | Uncompressed archive size | **10,793,020,493 bytes** (10.05 GiB) |
-| Zenodo archive (`dual-smale-n11-certs.tar.zst`) | **2.02 GiB** — reserved DOI **`10.5281/zenodo.24799213`** — SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d` |
+| Zenodo archive (`dual-smale-n11-certs.tar.zst`) | **2.02 GiB** — DOI [**`10.5281/zenodo.24799213`**](https://doi.org/10.5281/zenodo.24799213) — SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d` |
 | Combined SHA-256 Merkle root (`DualSmale11/ManifestMerkleV1\0`) | `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750` |
 
-> The full binary certificate archive (`dual-smale-n11-certs.tar.zst`, 2.02 GiB compressed / 10.05 GiB uncompressed, 2,051 `.bin` files) is archived on Zenodo under reserved DOI `10.5281/zenodo.24799213` (archive SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d`); this GitHub repository tracks the full certificate manifest [`certs/manifest.json`](certs/manifest.json) with per-file byte sizes, leaf counts, SHA-256 digests, and the combined Merkle root.
+> The full binary certificate archive (`dual-smale-n11-certs.tar.zst`, 2.02 GiB compressed / 10.05 GiB uncompressed, 2,051 `.bin` files) is published on Zenodo under DOI [`10.5281/zenodo.24799213`](https://doi.org/10.5281/zenodo.24799213) (archive SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d`); this GitHub repository tracks the full certificate manifest [`certs/manifest.json`](certs/manifest.json) with per-file byte sizes, leaf counts, SHA-256 digests, and the combined Merkle root.
 
 ## Verified Pure-Kernel Lean 4.36.0 Modules
 
@@ -70,7 +70,7 @@ lake env lean check_axioms.lean
 
 ### 2. Independent Exact `BigInt` + Outward-Rounded Interval Verification (`verifier/`)
 
-Download and extract `dual-smale-n11-certs.tar.zst` from Zenodo (reserved DOI `10.5281/zenodo.24799213`) into `<certs_dir>` (containing `manifest.json`, `stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, and `tasks/tid_0000.bin..tid_2047.bin`), then run the minimal standalone read-only verifier:
+Download and extract `dual-smale-n11-certs.tar.zst` from Zenodo (DOI [`10.5281/zenodo.24799213`](https://doi.org/10.5281/zenodo.24799213)) into `<certs_dir>` (containing `manifest.json`, `stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, and `tasks/tid_0000.bin..tid_2047.bin`), then run the minimal standalone read-only verifier:
 
 ```bash
 cd verifier

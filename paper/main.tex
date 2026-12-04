@@ -32,7 +32,7 @@
 \author{Ivan Besevic}
 \address{ESIEE-IT, France}
 \email{ivan.besevic@edu.esiee-it.fr}
-\thanks{ORCID: \texttt{0009-0004-4124-1465}. All $52$ analytic, algebraic, geometric, Stage-1 leaf, and proof-tree reduction theorems in \texttt{lean/DualSmale11/} are machine-checked inside the pure kernel of Lean~4.36.0 (Mathlib4) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. The remaining $2{,}048$ two-variable task proof trees are independently verified by our standalone read-only exact \texttt{BigInt} + IEEE-754 outward-rounded interval verifier (\texttt{verifier/}). Public repository: \url{https://github.com/ivan-fr/dual-smale-n11}. Zenodo certificate archive (reserved DOI): \texttt{10.5281/zenodo.24799213}.}
+\thanks{ORCID: \texttt{0009-0004-4124-1465}. All $52$ analytic, algebraic, geometric, Stage-1 leaf, and proof-tree reduction theorems in \texttt{lean/DualSmale11/} are machine-checked inside the pure kernel of Lean~4.36.0 (Mathlib4) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. The remaining $2{,}048$ two-variable task proof trees are independently verified by our standalone read-only exact \texttt{BigInt} + IEEE-754 outward-rounded interval verifier (\texttt{verifier/}). Public repository: \url{https://github.com/ivan-fr/dual-smale-n11}. Zenodo certificate archive: \url{https://doi.org/10.5281/zenodo.24799213}.}
 
 \date{December 3, 2026}
 
@@ -101,7 +101,7 @@ verifier:
 The complete certificate archive covers $100\%$ of the $18$-real-dimensional
 parameter space in $273{,}341{,}238$ leaves ($229{,}423{,}415$ GWS and
 $43{,}917{,}823$ SOS; $0$ unclosed nodes; $2{,}051$ files; $10.05\,\mathrm{GiB}$
-uncompressed, $2.02\,\mathrm{GiB}$ compressed on Zenodo, reserved DOI
+uncompressed, $2.02\,\mathrm{GiB}$ compressed on Zenodo, DOI
 \texttt{10.5281/zenodo.24799213}), verified end-to-end in $16{,}855.75\,\mathrm{s}$
 ($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) against SHA-256 Merkle
 root {\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
@@ -643,7 +643,7 @@ Total certified leaves & $273{,}341{,}238$ \\
 \quad Schur--Fujiwara / Polar SOS leaves (\texttt{OP\_LEAF\_SOS}) & $43{,}917{,}823$ ($16.07\%$) \\
 Sound interval verification wall time & $16{,}855.75\,\mathrm{s}$ ($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) \\
 Uncompressed archive size & $10{,}793{,}020{,}493$ bytes ($10.05\,\mathrm{GiB}$) \\
-Zenodo compressed archive (\texttt{.tar.zst}) & $2.02\,\mathrm{GiB}$ (reserved DOI \texttt{10.5281/zenodo.24799213}) \\
+Zenodo compressed archive (\texttt{.tar.zst}) & $2.02\,\mathrm{GiB}$ (DOI \texttt{10.5281/zenodo.24799213}) \\
 Archive SHA-256 & {\footnotesize\texttt{1e916cc5e4b9800021c13057f14b663c}} \\
  & {\footnotesize\texttt{eab7d28624c6fe1d9777254716da3a5d}} \\
 Manifest SHA-256 Merkle root & {\footnotesize\texttt{094907963fb8d61facac8a399a644726}} \\
@@ -689,7 +689,7 @@ with zero search or optimization dependencies):
     ad-hoc floating-point epsilons anywhere in the verifier.
 \end{itemize}
 Running \texttt{dual-smale-n11-verifier dir <certs\_dir>} on the unpacked
-Zenodo archive (\texttt{dual-smale-n11-certs.tar.zst}, reserved DOI
+Zenodo archive (\texttt{dual-smale-n11-certs.tar.zst}, DOI
 \texttt{10.5281/zenodo.24799213}) independently verified all $2{,}051$ files
 ($273{,}341{,}238$ leaves, $0$ unclosed) in $16{,}855.75\,\mathrm{s}$
 ($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) wall time against the exact
