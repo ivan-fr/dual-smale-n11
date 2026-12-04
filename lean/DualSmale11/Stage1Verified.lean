@@ -1610,6 +1610,12 @@ theorem stage1d_q1_closed :
 
 /-! ### Part 8: Exact Reduction of `hQ0` & `hQ1` to the 2,048 Task Roots -/
 
+private lemma scaleI_pos : (0 : ℝ) < (scaleI : ℝ) :=
+  Nat.cast_pos.mpr (by decide : 0 < scaleI)
+
+private lemma scaleI_ne_zero : (scaleI : ℝ) ≠ 0 :=
+  ne_of_gt scaleI_pos
+
 private lemma grid4End_mono (lo hi : ℕ) {i j : ℕ} (hij : i ≤ j) :
     grid4End lo hi i ≤ grid4End lo hi j := by
   unfold grid4End
@@ -1624,11 +1630,11 @@ private lemma grid4_interval_cover {lo hi : ℕ} (hle : lo ≤ hi) {x : ℝ}
   have h4 : grid4End lo hi 4 = hi := by unfold grid4End; omega
   rcases le_total x ((grid4End lo hi 2 : ℝ) / (scaleI : ℝ)) with hle2 | hge2
   · rcases le_total x ((grid4End lo hi 1 : ℝ) / (scaleI : ℝ)) with hle1 | hge1
-    · exact ⟨0, by rwa [h0], hle1⟩
+    · exact ⟨0, by dsimp only [Fin.val_zero]; rw [h0]; exact hxlo, hle1⟩
     · exact ⟨1, hge1, hle2⟩
   · rcases le_total x ((grid4End lo hi 3 : ℝ) / (scaleI : ℝ)) with hle3 | hge3
     · exact ⟨2, hge2, hle3⟩
-    · exact ⟨3, hge3, by rwa [h4]⟩
+    · exact ⟨3, hge3, by show x ≤ (grid4End lo hi 4 : ℝ) / (scaleI : ℝ); rw [h4]; exact hxhi⟩
 
 private lemma polarBoxOfDyadic_grid4_cover {q : Fin 4} {rLo rHi : ℕ} (hr : rLo ≤ rHi)
     {w : ℂ} (hw : (polarBoxOfDyadic q rLo rHi 0 scaleI).mem w) :
@@ -1643,9 +1649,17 @@ private lemma polarBoxOfDyadic_grid4_cover {q : Fin 4} {rLo rHi : ℕ} (hr : rLo
 private lemma fullQuad_eq_polarBoxOfDyadic (q : Fin 4) (rLo : ℕ) :
     PolarBox.fullQuad q ((rLo : ℝ) / (scaleI : ℝ)) 1 =
       polarBoxOfDyadic q rLo scaleI 0 scaleI := by
-  have hS : (scaleI : ℝ) ≠ 0 := by unfold scaleI; norm_num
   unfold PolarBox.fullQuad polarBoxOfDyadic
-  rw [div_self hS, Nat.cast_zero, zero_div]
+  rw [div_self scaleI_ne_zero, Nat.cast_zero, zero_div]
+
+private lemma polarBoxOfDyadic_valid (q : Fin 4) {rLo rHi tLo tHi : ℕ}
+    (hr : rLo ≤ rHi) (ht : tLo ≤ tHi) (ht1 : tHi ≤ scaleI) :
+    (polarBoxOfDyadic q rLo rHi tLo tHi).Valid :=
+  ⟨div_nonneg (Nat.cast_nonneg _) (le_of_lt scaleI_pos),
+   div_le_div_of_nonneg_right (Nat.cast_le.mpr hr) (le_of_lt scaleI_pos),
+   div_nonneg (Nat.cast_nonneg _) (le_of_lt scaleI_pos),
+   div_le_div_of_nonneg_right (Nat.cast_le.mpr ht) (le_of_lt scaleI_pos),
+   (div_le_one scaleI_pos).mpr (Nat.cast_le.mpr ht1)⟩
 
 private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     (hStage1d : BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
@@ -1662,32 +1676,36 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     simp only [snocVec, Fin.val_zero, Nat.zero_lt_one, ↓reduceDIte] at h
     unfold R1b at h
     rwa [← fullQuad_eq_polarBoxOfDyadic q1 r1bI]
-  rcases polarBoxOfDyadic_grid4_cover (by unfold r1bI scaleI; omega) hv0_mem with ⟨ir1, it1, hb1⟩
+  rcases polarBoxOfDyadic_grid4_cover (by decide : r1bI ≤ scaleI) hv0_mem with ⟨ir1, it1, hb1⟩
   set r1Hi : ℕ := grid4End r1bI scaleI (ir1.val + 1)
   have hr1_le : r1dI ≤ r1Hi := by
-    unfold r1Hi grid4End r1bI r1dI scaleI; omega
+    have hdb : r1dI ≤ r1bI := by decide
+    have h0 : r1bI ≤ r1Hi := by
+      have : r1bI = grid4End r1bI scaleI 0 := by unfold grid4End; omega
+      rw [this]; exact grid4End_mono r1bI scaleI (Nat.zero_le _)
+    exact Nat.le_trans hdb h0
   have hr1_valid : (polarBoxOfDyadic q1 (grid4End r1bI scaleI ir1.val) r1Hi
-      (grid4End 0 scaleI it1.val) (grid4End 0 scaleI (it1.val + 1))).Valid := by
-    have hS : (0 : ℝ) < (scaleI : ℝ) := by unfold scaleI; norm_num
-    refine ⟨div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono r1bI scaleI (Nat.le_succ ir1.val)) (le_of_lt hS),
-      div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono 0 scaleI (Nat.le_succ it1.val)) (le_of_lt hS),
-      (div_le_one hS).mpr (by exact_mod_cast Nat.le_trans (grid4End_mono 0 scaleI (by omega : it1.val + 1 ≤ 4)) (by unfold grid4End; omega))⟩
+      (grid4End 0 scaleI it1.val) (grid4End 0 scaleI (it1.val + 1))).Valid :=
+    polarBoxOfDyadic_valid q1
+      (grid4End_mono r1bI scaleI (Nat.le_succ ir1.val))
+      (grid4End_mono 0 scaleI (Nat.le_succ it1.val))
+      (Nat.le_trans (grid4End_mono 0 scaleI (by omega : it1.val + 1 ≤ 4))
+        (by unfold grid4End; omega))
   have hv1_mem : (polarBoxOfDyadic q2 r1dI r1Hi 0 scaleI).mem (v 1) := by
     have h1 := hv 1
     simp only [snocVec, Fin.val_one, lt_irrefl, ↓reduceDIte] at h1
     rcases h1 with ⟨r, t, hrlo, _, htlo, hthi, hv1_eq⟩
     have hnorm0 : ‖v 0‖ ≤ (r1Hi : ℝ) / (scaleI : ℝ) := (PolarBox.mem_norm_bounds hr1_valid hb1).2
     have hnorm1 : ‖v 1‖ ≤ ‖v 0‖ := hord 0 1 le_rfl (by decide)
-    have hr0 : 0 ≤ r := le_trans (by unfold R1d r1dI scaleI; positivity) hrlo
+    have hrlo' : (r1dI : ℝ) / (scaleI : ℝ) ≤ r := hrlo
+    have hr0 : 0 ≤ r := le_trans (div_nonneg (Nat.cast_nonneg _) (le_of_lt scaleI_pos)) hrlo'
     have hreq : ‖v 1‖ = r := by
       rw [hv1_eq, norm_mul, norm_mul, norm_rotQ, norm_stereoUnit, mul_one, mul_one,
         Complex.norm_real, Real.norm_of_nonneg hr0]
-    have ht1 : t ≤ (scaleI : ℝ) / (scaleI : ℝ) := by
-      have hS_ne : (scaleI : ℝ) ≠ 0 := by unfold scaleI; norm_num
-      rwa [div_self hS_ne]
-    exact ⟨r, t, hrlo, by linarith, by simpa using htlo, ht1, hv1_eq⟩
+    have hrhi' : r ≤ (r1Hi : ℝ) / (scaleI : ℝ) := le_trans (hreq ▸ hnorm1) hnorm0
+    have htlo' : ((0 : ℕ) : ℝ) / (scaleI : ℝ) ≤ t := by rw [Nat.cast_zero, zero_div]; exact htlo
+    have hthi' : t ≤ (scaleI : ℝ) / (scaleI : ℝ) := by rw [div_self scaleI_ne_zero]; exact hthi
+    exact ⟨r, t, hrlo', hrhi', htlo', hthi', hv1_eq⟩
   rcases polarBoxOfDyadic_grid4_cover hr1_le hv1_mem with ⟨ir2, it2, hb2⟩
   set tid : Fin 2048 :=
     ⟨((((q1.val * 4 + ir1.val) * 4 + it1.val) * 4 + q2.val) * 4 + ir2.val) * 4 + it2.val, by omega⟩
@@ -1713,20 +1731,24 @@ private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     rw [hqf, htid_ir1, htid_ir2, htid_it2]
   have hb2_valid : (taskBox2 tid).Valid := by
     rw [hbox2_eq]
-    have hS : (0 : ℝ) < (scaleI : ℝ) := by unfold scaleI; norm_num
-    refine ⟨div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono r1dI r1Hi (Nat.le_succ ir2.val)) (le_of_lt hS),
-      div_nonneg (Nat.cast_nonneg _) (le_of_lt hS),
-      div_le_div_of_nonneg_right (by exact_mod_cast grid4End_mono 0 scaleI (Nat.le_succ it2.val)) (le_of_lt hS),
-      (div_le_one hS).mpr (by exact_mod_cast Nat.le_trans (grid4End_mono 0 scaleI (by omega : it2.val + 1 ≤ 4)) (by unfold grid4End; omega))⟩
+    exact polarBoxOfDyadic_valid q2
+      (grid4End_mono r1dI r1Hi (Nat.le_succ ir2.val))
+      (grid4End_mono 0 scaleI (Nat.le_succ it2.val))
+      (Nat.le_trans (grid4End_mono 0 scaleI (by omega : it2.val + 1 ≤ 4))
+        (by unfold grid4End; omega))
   apply hTasks tid htid_q1 v z
-  · intro i; fin_cases i
-    · simpa [taskBoxes, hbox1_eq] using hb1
-    · simpa [taskBoxes, hbox2_eq] using hb2
+  · intro i
+    fin_cases i
+    · change (taskBox1 tid).mem (v 0)
+      rw [hbox1_eq]
+      exact hb1
+    · change (taskBox2 tid).mem (v 1)
+      rw [hbox2_eq]
+      exact hb2
   · intro t
     have hzt : ‖z t‖ ≤ ‖v 1‖ := htail 1 t (by omega)
     have hv1_hi : ‖v 1‖ ≤ (taskBox2 tid).rHi :=
-      (PolarBox.mem_norm_bounds hb2_valid (by rwa [hbox2_eq])).2
+      (PolarBox.mem_norm_bounds hb2_valid (by rw [hbox2_eq]; exact hb2)).2
     exact le_trans hzt hv1_hi
   · exact hord
   · exact htail
