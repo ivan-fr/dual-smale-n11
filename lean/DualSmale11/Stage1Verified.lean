@@ -70,10 +70,10 @@ private lemma intAbs_eq_if (x : ℤ) : intAbs x = if x < 0 then -x else x := by
   cases x with
   | ofNat n =>
     simp only [intAbs, Int.ofNat_eq_natCast]
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
   | negSucc n =>
     simp only [intAbs, Int.ofNat_eq_natCast, Int.negSucc_eq]
-    rw [if_pos (by omega)]
+    rw [ite_eq_left (by omega)]
     omega
 
 private lemma intAbs_cast (x : ℤ) : ((intAbs x : ℤ) : ℝ) = |(x : ℝ)| := by
@@ -1567,44 +1567,46 @@ private lemma updateBox_k1 (B B' : PolarBox) :
     updateBox (fun _ : Fin 1 => B) 0 B' = fun _ : Fin 1 => B' := by
   funext i; fin_cases i; simp [updateBox]
 
+private lemma splitT_k1 {q : Fin 4} {rLo rHi tLo tHi tMid R : ℝ}
+    (hL : BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
+      (fun _ : Fin 1 => ⟨q, rLo, rHi, tLo, tMid⟩) R 0 true false)
+    (hR : BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
+      (fun _ : Fin 1 => ⟨q, rLo, rHi, tMid, tHi⟩) R 0 true false) :
+    BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
+      (fun _ : Fin 1 => ⟨q, rLo, rHi, tLo, tHi⟩) R 0 true false := by
+  apply BoxNodeClosed.of_splitT 0 tMid
+  · rw [updateBox_k1]; dsimp only [PolarBox.splitT]; exact hL
+  · rw [updateBox_k1]; dsimp only [PolarBox.splitT]; exact hR
+
 /-- **STAGE 1d QUADRANT-0 PURE-KERNEL THEOREM** (replays all 4 `of_splitT` splits + 5 GWS leaves
     of `stage1d_q0.bin` completely inside Lean 4's pure kernel!). -/
 theorem stage1d_q0_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
-      (fun _ : Fin 1 => PolarBox.fullQuad 0 R1b 1) R1d 0 true false := by
-  apply boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
-  apply boxNodeClosed_subbox_k1
-    (B := PolarBox.fullQuad 0 R1b 1) (B' := ⟨0, 699 / 1000, 1, 0, 1⟩)
-    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-  apply BoxNodeClosed.of_splitT 0 (1 / 2)
-  · rw [updateBox_k1]
-    apply BoxNodeClosed.of_splitT 0 (1 / 4)
-    · rw [updateBox_k1]; exact stage1d_q0_0_closed
-    · rw [updateBox_k1]; exact stage1d_q0_1_closed
-  · rw [updateBox_k1]
-    apply BoxNodeClosed.of_splitT 0 (3 / 4)
-    · rw [updateBox_k1]
-      apply BoxNodeClosed.of_splitT 0 (5 / 8)
-      · rw [updateBox_k1]; exact stage1d_q0_2_closed
-      · rw [updateBox_k1]; exact stage1d_q0_3_closed
-    · rw [updateBox_k1]; exact stage1d_q0_4_closed
+      (fun _ : Fin 1 => PolarBox.fullQuad 0 R1b 1) R1d 0 true false :=
+  boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
+    (boxNodeClosed_subbox_k1
+      (B := PolarBox.fullQuad 0 R1b 1) (B' := ⟨0, 699 / 1000, 1, 0, 1⟩)
+      rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      (splitT_k1
+        (splitT_k1 stage1d_q0_0_closed stage1d_q0_1_closed)
+        (splitT_k1 (splitT_k1 stage1d_q0_2_closed stage1d_q0_3_closed) stage1d_q0_4_closed)))
 
 /-- **STAGE 1d QUADRANT-1 PURE-KERNEL THEOREM** (discharges `stage1d_q1.bin` in 1 GWS leaf
     completely inside Lean 4's pure kernel!). -/
 theorem stage1d_q1_closed :
     BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
-      (fun _ : Fin 1 => PolarBox.fullQuad 1 R1b 1) R1d 0 true false := by
-  apply boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
-  apply boxNodeClosed_subbox_k1
-    (B := PolarBox.fullQuad 1 R1b 1) (B' := ⟨1, 699 / 1000, 1, 0, 1⟩)
-    rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-    (by unfold PolarBox.fullQuad; norm_num)
-  exact stage1d_q1_0_closed
+      (fun _ : Fin 1 => PolarBox.fullQuad 1 R1b 1) R1d 0 true false :=
+  boxNodeClosed_mono_R (by unfold R1d r1dI scaleI; norm_num : R1d ≤ 13 / 20)
+    (boxNodeClosed_subbox_k1
+      (B := PolarBox.fullQuad 1 R1b 1) (B' := ⟨1, 699 / 1000, 1, 0, 1⟩)
+      rfl (by unfold PolarBox.fullQuad R1b r1bI scaleI; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      (by unfold PolarBox.fullQuad; norm_num)
+      stage1d_q1_0_closed)
 
 /-! ### Part 8: Exact Reduction of `hQ0` & `hQ1` to the 2,048 Task Roots -/
 
