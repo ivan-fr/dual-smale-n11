@@ -26,7 +26,7 @@ This proof architecture cleanly separates what is machine-checked inside Lean 4.
 | Certificate files | **2,051 / 2,051** (`stage1b.bin`, `stage1d_q0.bin`, `stage1d_q1.bin`, `tasks/tid_0000.bin` .. `tasks/tid_2047.bin`) |
 | Total verified leaves | **273,341,238** (`229,423,415` GWS [83.93%] + `43,917,823` SOS [16.07%]) |
 | Unclosed nodes | **0** |
-| Sound interval verification wall time | **16,855.75 s** (`4 h 40 m 56 s`, zero ad-hoc epsilons, `0` unclosed) |
+| Sound interval verification wall time | **16,855.75 s** (`4 h 40 m 56 s`, zero ad-hoc epsilons, `0` unclosed — transcript in [`certs/verification_report.txt`](certs/verification_report.txt)) |
 | Uncompressed archive size | **10,793,020,493 bytes** (10.05 GiB) |
 | Zenodo archive (`dual-smale-n11-certs.tar.zst`) | **2.02 GiB** — reserved DOI **`10.5281/zenodo.24799213`** — SHA-256 `1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d` |
 | Combined SHA-256 Merkle root (`DualSmale11/ManifestMerkleV1\0`) | `094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750` |

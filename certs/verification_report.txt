@@ -1,0 +1,32 @@
+# Full Outward-Rounded Interval Verification Transcript — Degree n = 11 (DSM11V1)
+
+Command         : ./target/release/dual-smale-n11-verifier dir <certs_dir>
+Verifier commit : 404b89ec38834602bc7a4390e0c149cbe4392a30 (unchanged in HEAD)
+Toolchain       : rustc 1.100.0 (0ef1bc386 2026-11-09) / cargo 1.100.0 (3acc79c0c 2026-11-05)
+Hardware        : Apple M5 (arm64, 10 logical cores)
+Start (UTC)     : 2026-12-03T22:01:59Z
+End   (UTC)     : 2026-12-04T02:42:57Z
+Exit status     : 0
+
+## Verbatim Verifier Output
+
+================================================================================
+DEGREE n = 11 DUAL SMALE PROOF — 100% INDEPENDENTLY VERIFIED (ZERO-TRUST)
+  Verified files     : 2051 (stage1b + 2*stage1d + 2048 tasks)
+  Total leaves       : 273341238 (GWS = 229423415, SOS = 43917823)
+  Unclosed           : 0
+  Merkle root SHA256 : 094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750
+  Verification wall  : 16855.75s
+================================================================================
+
+## SHA-256 Digests of Verified Artifacts & Verifier Sources
+
+3800c64002509743baa24bf0ce286c541780da91f46eb8b5c0a485a75433ef54  verifier/Cargo.toml
+8abaa4dce4065b4ded86bf57950fd2aeb945ff6e58aca3c5c04d5219783416e4  verifier/src/interval.rs
+cfe1459df86c6553485b3fe4967b1c46b028229f1430d55f0d4be092185ce244  verifier/src/geometry.rs
+0f39f8f33289b72e674047f0d7817e8b84a8935f971030e9d6cc688753225189  verifier/src/gws_check.rs
+66007e1255219b8be6774d8a5cab559d38e33cebd461ac4df04ede1d3735f204  verifier/src/sos_check.rs
+491ef3451f79529bd41d3eb466e239b1bd4510a6373e36a8ba99e2cc72550bb  verifier/src/tree_check.rs
+58e9b7e915a38cc9339c3cf16f33d3fdb1552c74b0203b283afe8fc471f58c2e  verifier/src/main.rs
+27aac11338201b00af46b1ec0df34382a2050a76e421c047188ae1940623a0d6  certs/manifest.json
+1e916cc5e4b9800021c13057f14b663ceab7d28624c6fe1d9777254716da3a5d  dual-smale-n11-certs.tar.zst (Zenodo DOI 10.5281/zenodo.24799213)
