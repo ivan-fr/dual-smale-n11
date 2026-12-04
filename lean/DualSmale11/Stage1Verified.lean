@@ -1645,7 +1645,7 @@ private lemma fullQuad_eq_polarBoxOfDyadic (q : Fin 4) (rLo : ℕ) :
       polarBoxOfDyadic q rLo scaleI 0 scaleI := by
   have hS : (scaleI : ℝ) ≠ 0 := by unfold scaleI; norm_num
   unfold PolarBox.fullQuad polarBoxOfDyadic
-  rw [div_self hS, zero_div]
+  rw [div_self hS, Nat.cast_zero, zero_div]
 
 private lemma stage1d_quad_of_tasks (q1 : Fin 4) (hq1 : q1.val < 2)
     (hStage1d : BoxNodeClosed (show (1 + 1) + 8 = 10 by omega)
