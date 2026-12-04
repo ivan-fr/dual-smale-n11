@@ -21,14 +21,7 @@ jobs:
         run: lake exe cache get
       - name: Build DualSmale11 (pure kernel)
         working-directory: lean
-        run: |
-          lake build DualSmale11.ProofTree DualSmale11.Stage1Kernel
-          for L in 1618 1638 1647 1653 1664 1756 1797; do
-            echo "=== TEST CUT $L ==="
-            (head -n $L DualSmale11/Stage1Verified.lean; echo ""; echo "end DualSmale11") > /tmp/cut.lean
-            timeout 25 lake env lean /tmp/cut.lean && echo "PASS $L" || echo "FAIL_OR_TIMEOUT $L (rc=$?)"
-          done
-          exit 1
+        run: lake build DualSmale11
       - name: Audit axioms & forbid forbidden keywords
         working-directory: lean
         run: |
