@@ -64,7 +64,7 @@ Conjecture} with strict uniqueness of the extremal family $P_{11,c}$ via a
 \emph{Lean~4.36.0 formalized reduction} paired with an \emph{independently
 verified exact/interval certificate proof} (\texttt{DSM11V1}).
 We separate explicitly what is verified inside Lean~4.36.0's pure kernel
-($10$ modules, $52$ audited theorems, strictly
+($11$ modules, $52$ audited theorems, strictly
 \texttt{[propext, Classical.choice, Quot.sound]}) from the finite two-variable
 branch-and-bound certificate archive checked by our standalone read-only
 verifier:
@@ -102,7 +102,8 @@ The complete certificate archive covers $100\%$ of the $18$-real-dimensional
 parameter space in $273{,}341{,}238$ leaves ($229{,}423{,}415$ GWS and
 $43{,}917{,}823$ SOS; $0$ unclosed nodes; $2{,}051$ files; $10.05\,\mathrm{GiB}$
 uncompressed, $2.02\,\mathrm{GiB}$ compressed on Zenodo, reserved DOI
-\texttt{10.5281/zenodo.24799213}), verified end-to-end against SHA-256 Merkle
+\texttt{10.5281/zenodo.24799213}), verified end-to-end in $16{,}855.75\,\mathrm{s}$
+($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) against SHA-256 Merkle
 root {\footnotesize\texttt{094907963fb8d61facac8a399a6447261ad753a62f9e61740350cd19fb642750}}.
 \end{abstract}
 
@@ -196,7 +197,7 @@ To maintain complete scientific transparency, our proof architecture draws an
 explicit boundary between what is verified inside Lean~4.36.0's pure kernel
 and what is verified by our standalone read-only exact/interval verifier:
 \begin{itemize}
-  \item \textbf{Verified inside Lean~4.36.0's pure kernel} ($10$ modules,
+  \item \textbf{Verified inside Lean~4.36.0's pure kernel} ($11$ modules,
     $52$ audited theorems, zero \texttt{sorry}, zero \texttt{admit}, zero
     \texttt{native\_decide}, strictly
     \texttt{[propext, Classical.choice, Quot.sound]}):
@@ -527,7 +528,7 @@ degree-$11$ complex polynomial $P \in \C[z]$ ($P(0) = 0, P'(0) = 1$).
 % ============================================================================
 
 The entire analytic, algebraic, geometric, Stage-1 leaf, and proof-tree
-reduction foundation is formalized across $10$ Lean~4.36.0 modules in
+reduction foundation is formalized across $11$ Lean~4.36.0 modules in
 \texttt{lean/DualSmale11/}:
 
 \begin{table}[h]
@@ -546,10 +547,11 @@ Module & Headline Theorem & Role in Proof \\
 \texttt{SchurFujiwaraSOS.lean} & \texttt{kvar\_polar\_schur\_sos\_box\_...} & Gauss--Lucas + Polar SOS + Lemma~\ref{lem:weighted-beta} \\
 \texttt{PolarBox.lean} & \texttt{mem\_norm\_sub\_center\_le} & Zero-trig stereographic boxes + grids \\
 \texttt{ProofTree.lean} & \texttt{dual\_smale\_11\_of\_orderingB\_...} & Compositional tree + corner extraction \\
-\texttt{Stage1Verified.lean} & \texttt{dual\_smale\_11\_of\_2048\_tasks} & Pure-kernel Stage~1b/1d + 2,048-task bridge \\
+\texttt{Stage1Kernel.lean} & \texttt{stage1b\_checks\_ok} (18 checks) & Zero-Mathlib GMP \texttt{decide +kernel} ($1.6\,\mathrm{s}$) \\
+\texttt{Stage1Verified.lean} & \texttt{dual\_smale\_11\_of\_2048\_tasks} & Pure-kernel Stage~1b/1d + 2,048-task bridge ($9.7\,\mathrm{s}$) \\
 \bottomrule
 \end{tabularx}
-\caption{Overview of the $10$ pure-kernel Lean~4.36.0 modules ($52$ audited
+\caption{Overview of the $11$ pure-kernel Lean~4.36.0 modules ($52$ audited
 theorems in \texttt{lean/check\_axioms.lean}).}
 \label{tab:lean-modules}
 \end{table}
@@ -603,11 +605,12 @@ matching Section~\ref{sec:prooftree} 1-to-1.
 Proof Metric & Verified Value \\
 \midrule
 Parameter-space coverage & $100\%$ of Degree-$11$ Ordering~B domain ($2{,}051$ files) \\
-Stage~0 + Stage~1b + Stage~1d & Proved inside Lean~4.36.0 pure kernel ($52$ theorems) \\
+Stage~0 + Stage~1b + Stage~1d & Lean~4.36.0 pure kernel ($11$ modules, $52$ thms) \\
 Unclosed nodes & \textbf{$0$} \\
 Total certified leaves & $273{,}341{,}238$ \\
 \quad GWS pointwise leaves (\texttt{OP\_LEAF\_GWS}) & $229{,}423{,}415$ ($83.93\%$) \\
 \quad Schur--Fujiwara / Polar SOS leaves (\texttt{OP\_LEAF\_SOS}) & $43{,}917{,}823$ ($16.07\%$) \\
+Sound interval verification wall time & $16{,}855.75\,\mathrm{s}$ ($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) \\
 Uncompressed archive size & $10{,}793{,}020{,}493$ bytes ($10.05\,\mathrm{GiB}$) \\
 Zenodo compressed archive (\texttt{.tar.zst}) & $2.02\,\mathrm{GiB}$ (reserved DOI \texttt{10.5281/zenodo.24799213}) \\
 Archive SHA-256 & {\footnotesize\texttt{1e916cc5e4b9800021c13057f14b663c}} \\
@@ -656,10 +659,12 @@ with zero search or optimization dependencies):
 \end{itemize}
 Running \texttt{dual-smale-n11-verifier dir <certs\_dir>} on the unpacked
 Zenodo archive (\texttt{dual-smale-n11-certs.tar.zst}, reserved DOI
-\texttt{10.5281/zenodo.24799213}) independently checks all $2{,}051$ files
-against the exact Ordering~B grid cover of Theorem~\ref{thm:assembly}, verifies
-every per-file SHA-256 digest against \texttt{certs/manifest.json}, and
-confirms exact equality with the published SHA-256 Merkle root.
+\texttt{10.5281/zenodo.24799213}) independently verified all $2{,}051$ files
+($273{,}341{,}238$ leaves, $0$ unclosed) in $16{,}855.75\,\mathrm{s}$
+($4\,\mathrm{h}\,40\,\mathrm{m}\,56\,\mathrm{s}$) wall time against the exact
+Ordering~B grid cover of Theorem~\ref{thm:assembly}, checked every per-file
+SHA-256 digest against \texttt{certs/manifest.json}, and confirmed exact
+equality with the published SHA-256 Merkle root.
 
 % ============================================================================
 \begin{thebibliography}{12}
