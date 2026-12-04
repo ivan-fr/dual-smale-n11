@@ -21,16 +21,7 @@ jobs:
         run: lake exe cache get
       - name: Build DualSmale11 (pure kernel)
         working-directory: lean
-        run: |
-          lake build DualSmale11.ProofTree DualSmale11.Stage1Kernel
-          for cut in 1610 1648 1734; do
-            echo "=== BISECT CUT <= $cut ==="
-            head -n "$cut" DualSmale11/Stage1Verified.lean > /tmp/s1_cut.lean
-            printf "\nend DualSmale11\n" >> /tmp/s1_cut.lean
-            timeout 25 lake env lean /tmp/s1_cut.lean && echo "PASS <= $cut" || { echo "STOPPED AT <= $cut (rc=$?)"; exit 1; }
-          done
-          timeout 25 lake env lean DualSmale11/Stage1Verified.lean && echo "PASS FULL" || { echo "STOPPED AT FULL (rc=$?)"; exit 1; }
-          lake build DualSmale11
+        run: lake build DualSmale11
       - name: Audit axioms & forbid forbidden keywords
         working-directory: lean
         run: |
